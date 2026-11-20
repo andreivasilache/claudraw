@@ -9,6 +9,18 @@
 **An Excalidraw canvas with Claude Code built in.** Describe what you want, and Claude draws it as real, editable shapes,
 checks its own layout, and keeps everything as plain files in your repo.
 
+**Two ways in, thirty seconds each:**
+**inside your project**, where Claude can read your code and diagram the system you actually have, or
+**in an empty folder**, as a private AI whiteboard with no codebase at all.
+
+```sh
+mkdir my-diagrams && cd my-diagrams && npm init -y             # Node 20+
+npm i git+https://github.com/andreivasilache/claudraw.git
+npx claudraw init && npx claudraw
+```
+
+Then open http://127.0.0.1:8787 and start talking. For an existing project, see [Quick start](#quick-start-pick-your-way-in).
+
 ![License: MIT](https://img.shields.io/badge/license-MIT-blue)
 ![Node 20+](https://img.shields.io/badge/node-%E2%89%A520-339933)
 ![Tested on macOS](https://img.shields.io/badge/tested%20on-macOS-lightgrey)
@@ -38,15 +50,37 @@ checks its own layout, and keeps everything as plain files in your repo.
 - **Local and private.** The server listens on `127.0.0.1` only. No account, no cloud. The one network call it makes by
   itself is an update check against this GitHub repo, and `CANVAS_NO_UPDATE_CHECK=1` turns it off.
 
-## Quick start
+## Quick start: pick your way in
+
+### A. Inside a project: diagrams of the code you have
+
+Claude Code runs in your project folder, so it can read your files. Ask it to *"draw the architecture of this repo"* or
+*"diagram how a request flows from the router to the database"* and it looks at the real code first.
 
 ```sh
-npm i -g git+https://github.com/andreivasilache/claudraw.git   # Node 20+
+npm i -g git+https://github.com/andreivasilache/claudraw.git   # once, Node 20+
 cd ~/projects/my-app
 canvas init && canvas                                           # then open http://127.0.0.1:8787
 ```
 
-Open your project, and type into the Claude Code panel on the right. Details and options are in [Install](#install) below.
+The diagrams land in `.canvas/` next to your code, so you commit and review them like anything else.
+
+### B. Standalone: a personal whiteboard, no project needed
+
+Just want to think out loud and get diagrams? Make an empty folder and treat it as your diagram notebook. Nothing is
+installed globally; it all lives in that folder:
+
+```sh
+mkdir my-diagrams && cd my-diagrams
+npm init -y
+npm i git+https://github.com/andreivasilache/claudraw.git
+npx claudraw init && npx claudraw                               # then open http://127.0.0.1:8787
+```
+
+Nothing to read, nothing to configure: describe a flow, a plan or an idea and it appears on the canvas. Make the folder a git
+repo (or put it in a synced folder) and your diagrams go with you. Next time, `cd my-diagrams && npx claudraw`.
+
+Either way, type into the Claude Code panel on the right. Details and options are in [Install](#install) below.
 
 ## What you can make
 
