@@ -22,6 +22,8 @@ export const BASE = URL_MATCH?.[0] ?? ''
 /** The page of a diagram of this project. */
 export const diagramUrl = (id: string) => (id === 'main' ? PROJECT_BASE : `${PROJECT_BASE}/d/${encodeURIComponent(id)}`)
 
+export const CONTEXT_EVENT = 'canvas:context'
+
 const post = (path: string, body: unknown) =>
   fetch(BASE + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then((r) => r.json())
 const get = (path: string) => fetch(BASE + path).then((r) => r.json())
@@ -36,7 +38,8 @@ export const api = {
   updateNote: (id: string, patch: { text?: string; kind?: NoteKind; status?: NoteStatus }) => post('/api/note-update', { id, ...patch }),
   exportDecisions: (): Promise<{ file: string }> => post('/api/decisions-export', {}),
   deleteNote: (id: string) => post('/api/note-delete', { id }),
-  context: (): Promise<Context> => get('/api/context'),
+  /** `issues`: what the server could not use from a context.json edited outside the canvas. */
+  context: (): Promise<Context & { issues?: string[] }> => get('/api/context'),
   saveContext: (c: Context): Promise<Context> => post('/api/context', c),
   history: (): Promise<{ entries: Entry[] }> => get('/api/history'),
   diff: (id: string): Promise<Diff> => get(`/api/diff?id=${encodeURIComponent(id)}`),
@@ -80,6 +83,8 @@ export function useCanvasState(
       // Claude moved to another diagram, or this one was deleted: follow it.
       else if (e.type === 'open' && e.from === DIAGRAM) location.assign(diagramUrl(e.id))
       else if (e.type === 'diagrams' && e.deleted === DIAGRAM) location.assign(diagramUrl('main'))
+      // The Context tab listens for this itself (set_context, or context.json edited outside the canvas).
+      else if (e.type === 'context') window.dispatchEvent(new Event(CONTEXT_EVENT))
       else if (e.type === 'screenshot') cbs.current.onScreenshot(e.reqId, e.ids, !!e.context)
       else if (e.type === 'export') cbs.current.onExport(e.reqId, { format: e.format, ids: e.ids ?? [], scale: e.scale ?? 2, background: e.background !== false, dark: e.dark ?? null })
       else void loaders[e.type]?.()

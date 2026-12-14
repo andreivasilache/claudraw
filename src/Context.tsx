@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import { COLORS, PALETTE } from '../server/palette.ts'
-import { api, DIAGRAM, type Context as Ctx, type Style } from './api.ts'
+import { api, CONTEXT_EVENT, DIAGRAM, type Context as Ctx, type Style } from './api.ts'
 import { Dropdown } from './Dropdown.tsx'
 
 type Option<T extends string> = readonly [value: T, label: string]
-const CHOICES: { key: keyof Omit<Style, 'legend' | 'maxWords' | 'limitWords'>; label: string; options: Option<string>[] }[] = [
+const CHOICES: { key: keyof Omit<Style, 'legend' | 'arrowLegend' | 'uncoloured' | 'maxWords' | 'limitWords'>; label: string; options: Option<string>[] }[] = [
   { key: 'spacing', label: 'Spacing', options: [['compact', 'Compact'], ['normal', 'Normal'], ['spacious', 'Spacious']] },
   { key: 'textSize', label: 'Text size', options: [['small', 'Small'], ['medium', 'Medium'], ['large', 'Large']] },
   { key: 'corners', label: 'Corners', options: [['rounded', 'Rounded'], ['sharp', 'Sharp']] },
@@ -23,13 +23,27 @@ export function Context({ visible }: { visible: boolean }) {
   useEffect(() => void api.diagrams().then((r) => setName(r.diagrams.find((d) => d.id === DIAGRAM)?.name ?? DIAGRAM)), [])
   const [saved, setSaved] = useState(true)
   const [stale, setStale] = useState(false)
+  /** What the server could not use from a context.json edited outside the canvas. */
+  const [issues, setIssues] = useState<string[]>([])
   const timer = useRef<number>()
   const dirty = useRef(false)
 
-  // Load on first show, and again on later shows unless there are unsaved edits (the file may have been edited elsewhere).
+  // Load on first show, on later shows, and when the server says the context changed (set_context, or the file was edited
+  // elsewhere), unless there are unsaved edits here.
   useEffect(() => {
-    if (!visible || dirty.current) return
-    void api.context().then((c) => (c?.style ? (setStale(false), setCtx(c)) : setStale(true)))
+    const load = () => {
+      if (dirty.current) return
+      void api.context().then(({ issues = [], ...c }) => {
+        if (dirty.current) return // typed into while loading
+        if (!c?.style) return setStale(true)
+        setStale(false)
+        setCtx(c)
+        setIssues(issues)
+      })
+    }
+    if (visible) load()
+    window.addEventListener(CONTEXT_EVENT, load)
+    return () => window.removeEventListener(CONTEXT_EVENT, load)
   }, [visible])
 
   const change = (next: Ctx) => {
@@ -41,6 +55,7 @@ export function Context({ visible }: { visible: boolean }) {
       void api.saveContext(next).then(() => {
         dirty.current = false
         setSaved(true)
+        setIssues([]) // the file now holds what this tab shows
       })
     }, 600)
   }
@@ -61,6 +76,13 @@ export function Context({ visible }: { visible: boolean }) {
         <span>Claude reads this for every request on the canvas</span>
         <span className={`ctx-saved${saved ? '' : ' busy'}`}>{saved ? 'Saved' : 'Saving…'}</span>
       </div>
+      {issues.length > 0 && (
+        <div className="ctx-issues" role="alert">
+          <b>context.json was edited outside the canvas. Not used:</b>
+          <ul>{issues.map((i) => <li key={i}>{i}</li>)}</ul>
+          <span>A change here saves the file without them. Ask Claude to use set_context instead of editing the file.</span>
+        </div>
+      )}
       <div className="ctx-body">
         <section className="ctx-card">
           <header>
@@ -95,6 +117,14 @@ export function Context({ visible }: { visible: boolean }) {
             {free.length > 0 && (
               <button className="ctx-add" onClick={() => setStyle({ legend: [...style.legend, { color: free[0], meaning: '' }] })}>+ Add colour</button>
             )}
+            <label className="ctx-note">
+              <span>Left uncoloured</span>
+              <input value={style.uncoloured ?? ''} maxLength={500} placeholder="e.g. tables" onChange={(e) => setStyle({ uncoloured: e.target.value })} />
+            </label>
+            <label className="ctx-note">
+              <span>Arrows</span>
+              <input value={style.arrowLegend ?? ''} maxLength={500} placeholder="e.g. colour of the source box; solid = write, dashed = read" onChange={(e) => setStyle({ arrowLegend: e.target.value })} />
+            </label>
           </div>
 
           <div className="ctx-rows">
