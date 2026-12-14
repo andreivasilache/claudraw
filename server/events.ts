@@ -1,5 +1,6 @@
 import type { ServerResponse } from 'node:http'
 
+import { changed } from './changes.ts'
 import { cur, perProject } from './project.ts'
 
 /** Every open page of the project, with the diagram it shows. */
@@ -19,6 +20,7 @@ export function subscribe(res: ServerResponse) {
     clearInterval(ping)
     all.delete(res)
   })
+  changed({ what: 'page' })
 }
 
 const send = (event: Record<string, unknown>, to: (diagram: string) => boolean) => {
@@ -34,6 +36,15 @@ export const emit = (event: Record<string, unknown>) => {
 
 /** To every page of the project, whatever diagram it shows (the diagram list changed). */
 export const broadcast = (event: Record<string, unknown>) => send(event, () => true)
+
+/** To one open page of the project, preferably one showing `diagram`; false when no page is open. */
+export function sendOne(event: Record<string, unknown>, diagram: string) {
+  const all = [...clients()]
+  const page = all.find(([, d]) => d === diagram)?.[0] ?? all[0]?.[0]
+  if (!page) return false
+  page.write(`data: ${JSON.stringify(event)}\n\n`)
+  return true
+}
 
 /** Diagrams that have a page open right now. */
 export const openDiagrams = () => new Set(clients().values())

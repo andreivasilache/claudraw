@@ -2,6 +2,7 @@ import { existsSync, mkdirSync, readdirSync } from 'node:fs'
 import { rm } from 'node:fs/promises'
 import { join } from 'node:path'
 import { DIAGRAM_ID, MAIN, diagramsDir, forgetDiagram, getProject } from './config.ts'
+import { changed } from './changes.ts'
 import { broadcast } from './events.ts'
 import { cur, perProject, type Project } from './project.ts'
 import { stopWatching } from './scene.ts'
@@ -31,7 +32,7 @@ export async function listDiagrams(): Promise<Diagram[]> {
 }
 
 const cleanName = (s: string) => s.replace(/\s+/g, ' ').trim().slice(0, 60)
-const slug = (s: string) =>
+export const slug = (s: string) =>
   s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'diagram'
 
 /** Find a diagram by id or (case-insensitive) name. */
@@ -52,6 +53,7 @@ export async function createDiagram(rawName: string): Promise<Diagram> {
   mkdirSync(join(diagramsDir(cur()), id), { recursive: true })
   await saveNames({ ...(await readNames()), [id]: name })
   broadcast({ type: 'diagrams' })
+  changed({ what: 'diagrams' })
   return { id, name }
 }
 
@@ -63,6 +65,7 @@ export async function renameDiagram(id: string, rawName: string): Promise<Diagra
   if (all.some((d) => d.id !== id && d.name.toLowerCase() === name.toLowerCase())) throw new Error(`There is already a diagram called "${name}".`)
   await saveNames({ ...(await readNames()), [id]: name })
   broadcast({ type: 'diagrams' })
+  changed({ what: 'diagrams' })
   return { id, name }
 }
 
@@ -81,6 +84,7 @@ export async function deleteDiagram(id: string) {
   const t = currentTurn()
   if (t?.diagram === id) t.diagram = MAIN
   broadcast({ type: 'diagrams', deleted: id })
+  changed({ what: 'diagrams', deleted: id })
 }
 
 // ---------------------------------------------------------------- which diagram Claude works on

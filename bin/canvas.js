@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // canvas [projectDir] [--all] [--port N] [--prod]   start the server for this project (or hand it to the one already running)
 // canvas init [dir] [--update] [--port N]   prepare a project (.canvas/, .mcp.json, CLAUDE.md)
+// canvas check [dir]   exit 1 when the readable copy of the diagrams (docs/claudraw-diagrams) is behind .canvas/
 // canvas --version
 import { spawn } from 'node:child_process'
 import { readFileSync } from 'node:fs'
@@ -17,13 +18,14 @@ if (args.includes('--version') || args.includes('-v')) {
 if (args.includes('--help') || args.includes('-h')) {
   console.log(`canvas [projectDir] [--all] [--port N] [--prod]   serve projectDir (default: .); if canvas already runs on the port, add the project to it. --all shows every project in the registry
 canvas init [dir] [--update] [--port N]   prepare dir (default: .) for canvas; --update only refreshes CLAUDE.md and .mcp.json
+canvas check [dir]   exit 1 when the readable copy of the diagrams (docs/claudraw-diagrams) is behind .canvas/ (for a pre-commit hook or CI)
 canvas --version`)
   process.exit(0)
 }
 
-const init = args[0] === 'init'
-const entry = `${pkg}server/${init ? 'init' : 'index'}.ts`
+const sub = ['init', 'check'].includes(args[0]) ? args[0] : null
+const entry = `${pkg}server/${sub ?? 'index'}.ts`
 const tsx = createRequire(import.meta.url).resolve('tsx/cli')
-const child = spawn(process.execPath, [tsx, entry, ...(init ? args.slice(1) : args)], { stdio: 'inherit' })
+const child = spawn(process.execPath, [tsx, entry, ...(sub ? args.slice(1) : args)], { stdio: 'inherit' })
 for (const sig of ['SIGINT', 'SIGTERM']) process.on(sig, () => child.kill(sig))
 child.on('exit', (code) => process.exit(code ?? 0))

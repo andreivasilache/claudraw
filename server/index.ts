@@ -12,6 +12,7 @@ import { subscribe } from './events.ts'
 import { finishScreenshot } from './screenshot.ts'
 import { autoLayout, exportScene, mutate, readScene, saveFromClient, undo, watchDisk } from './scene.ts'
 import { seenMcp } from './mcpseen.ts'
+import { bootMirror } from './mirror.ts'
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js'
 import { handleUpgrade, killTerminal } from './terminal.ts'
 import { httpServer, normalizeCall } from './tools.ts'
@@ -256,6 +257,7 @@ const server = createServer(async (req, res) => {
         return send(res, 409, { error: project.locked })
       }
       watchDisk(project)
+      bootMirror(project)
       if (rest === '/mcp') {
         const p = pinned ? project : runIn(project, target)
         watchDisk(p)

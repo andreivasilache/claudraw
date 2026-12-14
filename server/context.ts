@@ -5,6 +5,7 @@ import { COLORS, paletteName } from './palette.ts'
 import { FORMAT } from './migrate.ts'
 import { writeJson } from './store.ts'
 import { broadcast, emit } from './events.ts'
+import { changed } from './changes.ts'
 
 // The user's context, edited in the Context tab. Per diagram: how it should look (applied by the drawing tools and told
 // to Claude) and what it is about (main: .canvas/context.json, others: .canvas/diagrams/<id>/context.json).
@@ -186,6 +187,7 @@ export async function setContext(raw: unknown) {
     await writeJson(cur().rulesFile, { version: FORMAT, rules })
     broadcast({ type: 'context' })
   } else emit({ type: 'context' })
+  changed({ what: 'context' })
   return context()
 }
 
@@ -273,6 +275,7 @@ function reloadDiagram() {
   st.issues = issues
   if (issues.length) console.warn(`${file} was edited outside the canvas; not used: ${issues.join('; ')}`)
   emit({ type: 'context' })
+  changed({ what: 'context' })
 }
 
 function reloadRules() {

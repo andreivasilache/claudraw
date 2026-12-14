@@ -1,4 +1,5 @@
 import { readFile, rename, writeFile } from 'node:fs/promises'
+import { changed } from './changes.ts'
 import { emit } from './events.ts'
 import { FORMAT } from './migrate.ts'
 import { assertWritable, perDiagram } from './project.ts'
@@ -64,6 +65,7 @@ const notesFile = perDiagram((p) => jsonFile<Record<string, Note[]>>(p.notesFile
 const saveNotes = async () => {
   await notesFile().save()
   emit({ type: 'notes' })
+  changed({ what: 'notes' })
 }
 
 /** Durable per-node memory: decisions and facts that should outlive any conversation. */

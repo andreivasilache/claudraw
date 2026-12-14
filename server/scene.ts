@@ -13,6 +13,7 @@ import { PALETTE } from './palette.ts'
 import { pruneAnimations } from './animation.ts'
 import { FORMAT, emptyScene as baseScene } from './migrate.ts'
 import { withLock, writeText } from './store.ts'
+import { changed } from './changes.ts'
 
 export type El = Record<string, any> & { id: string; type: string }
 export type Scene = {
@@ -89,6 +90,7 @@ async function persist(scene: Scene, json = serialize(scene)) {
   m.written = await fileStamp(diagram)
   // Steps that point at deleted boxes would otherwise stay in the animations forever.
   await pruneAnimations(new Set(scene.elements.filter((e) => !e.isDeleted).map((e) => e.id)))
+  changed({ what: 'scene' })
 }
 
 /** Keep, per element id, the copy with the higher version (ties keep the server's). */
@@ -217,6 +219,7 @@ export function watchDisk(p: Project) {
               m.json = null
               trackChanges(m, m.cache!)
               emit({ type: 'scene' })
+              changed({ what: 'scene' })
             } catch {
               /* half-written file: the next event will retry */
             }
@@ -2519,6 +2522,58 @@ export function exportScene(s: Scene, ids?: string[]) {
   const files = Object.fromEntries(Object.entries(s.files ?? {}).filter(([id]) => used.has(id)))
   const { viewBackgroundColor, gridSize } = s.appState ?? {}
   return { type: 'excalidraw', version: 2, source: s.source, elements, appState: { viewBackgroundColor: viewBackgroundColor ?? '#ffffff', ...(gridSize ? { gridSize } : {}) }, files }
+}
+
+/** Identifies what the diagram looks like, edit counters (version, nonce, time) left out: equal pictures, equal hash. */
+export function lookHash(s: Scene) {
+  const els = alive(s).map(({ version: _v, versionNonce: _n, updated: _u, ...e }) => e)
+  return createHash('sha1').update(JSON.stringify([els, Object.keys(s.files ?? {}).sort()])).digest('hex').slice(0, 16)
+}
+
+export type OutlineNode = { id: string; type: string; text: string; detail?: string; stroke?: string; fill?: string; link?: string; children: OutlineNode[] }
+export type OutlineEdge = { from?: string; to?: string; text: string }
+
+/** The diagram as a reader sees it: nodes nested in the frame or smallest shape around them, in reading order (top to
+ *  bottom, left to right), and the arrows between them by their text. */
+export function outline(s: Scene): { nodes: OutlineNode[]; edges: OutlineEdge[] } {
+  const els = alive(s).filter((e) => isNode(e) && !isDetail(e))
+  const parent = new Map<string, El>()
+  for (const n of els) {
+    const c = center(n)
+    let best: El | undefined = n.frameId ? find(s, n.frameId) : undefined
+    for (const p of els) {
+      if (p === n || !SHAPES.has(p.type) || area(n) >= area(p) * 0.9) continue
+      if (c.x > p.x && c.x < p.x + p.width && c.y > p.y && c.y < p.y + p.height && (!best || area(p) < area(best))) best = p
+    }
+    if (best) parent.set(n.id, best)
+  }
+  const made = new Map<string, OutlineNode>()
+  for (const e of els) {
+    const detail = detailOf(s, e.id)
+    const bg = String(e.backgroundColor ?? 'transparent').toLowerCase()
+    made.set(e.id, {
+      id: e.id,
+      type: e.type,
+      text: plainText(s, e),
+      ...(detail ? { detail: String(detail.customData.text ?? detail.text).replace(/\s+/g, ' ').trim() } : {}),
+      ...(e.strokeColor && !/^#(1e1e1e|000000|000)$/i.test(e.strokeColor) ? { stroke: String(e.strokeColor).toLowerCase() } : {}),
+      ...(bg !== 'transparent' && bg !== '#ffffff' ? { fill: bg } : {}),
+      ...(e.link ? { link: String(e.link) } : {}),
+      children: [],
+    })
+  }
+  const roots: OutlineNode[] = []
+  for (const e of [...els].sort((a, b) => a.y - b.y || a.x - b.x)) (made.get(parent.get(e.id)?.id ?? '')?.children ?? roots).push(made.get(e.id)!)
+  const edges = alive(s)
+    .filter((a) => a.type === 'arrow' || (a.type === 'line' && (a.startBinding || a.endBinding)))
+    .map((a) => {
+      const end = (b: any) => (b?.elementId ? find(s, b.elementId) : undefined)
+      const from = end(a.startBinding)
+      const to = end(a.endBinding)
+      return { ...(from ? { from: plainText(s, from) || `(${from.type})` } : {}), ...(to ? { to: plainText(s, to) || `(${to.type})` } : {}), text: textOf(s, a).replace(/\s+/g, ' ').trim() }
+    })
+    .filter((e) => e.from || e.to || e.text)
+  return { nodes: roots, edges }
 }
 
 /** Grouping, stacking order, alignment and spacing of several elements, as the page's Arrange menu does it. */

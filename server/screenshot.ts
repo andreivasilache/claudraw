@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { MAIN } from './config.ts'
-import { emit } from './events.ts'
+import { emit, sendOne } from './events.ts'
 import { cur } from './project.ts'
 
 type Waiting = { resolve: (png: string) => void; reject: (e: Error) => void; timer: NodeJS.Timeout }
@@ -44,5 +44,19 @@ export function requestExport(o: { format: 'png' | 'svg'; ids: string[]; scale: 
     }, 30000)
     waiting.set(reqId, { resolve, reject, timer })
     emit({ type: 'export', reqId, ...o })
+  })
+}
+
+/** Ask one open page of the project to render `diagram`'s saved scene as an SVG with the scene embedded in it (the readable
+ *  copy in mirror.ts). Null when no page of the project is open. */
+export function requestMirrorSvg(diagram: string): Promise<string> | null {
+  const reqId = randomUUID()
+  if (!sendOne({ type: 'mirror', reqId, diagram }, diagram)) return null
+  return new Promise<string>((resolve, reject) => {
+    const timer = setTimeout(() => {
+      waiting.delete(reqId)
+      reject(new Error('No picture came back from the canvas page.'))
+    }, 30000)
+    waiting.set(reqId, { resolve, reject, timer })
   })
 }

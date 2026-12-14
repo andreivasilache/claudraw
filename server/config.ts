@@ -96,32 +96,40 @@ export const MAIN = 'main'
 export const diagramsDir = (p: Pick<Project, 'dir'>) => join(p.dir, 'diagrams')
 export const DIAGRAM_ID = /^[a-z0-9][a-z0-9-]{0,59}$/
 
+/** `.canvas/canvas.config.json`: optional per-project settings ({} when missing or invalid). */
+export function canvasConfig(dir: string): { diagram?: unknown; mirror?: unknown } {
+  try {
+    const c = JSON.parse(readFileSync(join(dir, 'canvas.config.json'), 'utf8'))
+    return c && typeof c === 'object' ? c : {}
+  } catch {
+    return {} // no config or invalid: defaults
+  }
+}
+
+/** One diagram of a project folder, without the registry (canvas check uses it as is). Null for an unknown diagram. */
+export function describeDiagram(base: Pick<Project, 'id' | 'name' | 'root'> & { locked?: string }, diagramId = MAIN): Project | null {
+  const dir = join(base.root, '.canvas')
+  const shared = { ...base, dir, contextFile: join(dir, 'context.json'), rulesFile: join(dir, 'rules.json'), diagramId }
+  if (diagramId === MAIN) {
+    const c = canvasConfig(dir)
+    const diagram = typeof c.diagram === 'string' ? c.diagram : 'diagram.excalidraw'
+    return { ...shared, diagram: join(dir, diagram), notesFile: join(dir, 'notes.json'), animationFile: join(dir, 'animation.json'), historyDir: join(dir, 'history') }
+  }
+  const d = join(diagramsDir(shared), diagramId)
+  if (!DIAGRAM_ID.test(diagramId) || !existsSync(d)) return null
+  return { ...shared, contextFile: join(d, 'context.json'), diagram: join(d, 'diagram.excalidraw'), notesFile: join(d, 'notes.json'), animationFile: join(d, 'animation.json'), historyDir: join(d, 'history') }
+}
+
 /** One diagram of a project, as a runtime description; `.canvas/` is created on first use. Null for an unknown project or diagram. */
 export function getProject(id: string, diagramId = MAIN): Project | null {
   const hit = built.get(`${id}/${diagramId}`)
   if (hit) return hit
   const e = entries.find((x) => x.id === id && (!visible || visible.has(id)))
   if (!e || !existsSync(e.path)) return null
-  const dir = join(e.path, '.canvas')
-  mkdirSync(dir, { recursive: true })
-  const locked = prepare(dir).locked
-  const base = { id: e.id, name: e.name, root: e.path, dir, ...(locked ? { locked } : {}), contextFile: join(dir, 'context.json'), rulesFile: join(dir, 'rules.json'), diagramId }
-  let p: Project
-  if (diagramId === MAIN) {
-    let diagram = 'diagram.excalidraw'
-    try {
-      const c = JSON.parse(readFileSync(join(dir, 'canvas.config.json'), 'utf8'))
-      if (typeof c.diagram === 'string') diagram = c.diagram
-    } catch {
-      /* no config or invalid: defaults */
-    }
-    p = { ...base, diagram: join(dir, diagram), notesFile: join(dir, 'notes.json'), animationFile: join(dir, 'animation.json'), historyDir: join(dir, 'history') }
-  } else {
-    const d = join(diagramsDir(base), diagramId)
-    if (!DIAGRAM_ID.test(diagramId) || !existsSync(d)) return null
-    p = { ...base, contextFile: join(d, 'context.json'), diagram: join(d, 'diagram.excalidraw'), notesFile: join(d, 'notes.json'), animationFile: join(d, 'animation.json'), historyDir: join(d, 'history') }
-  }
-  built.set(`${id}/${diagramId}`, p)
+  mkdirSync(join(e.path, '.canvas'), { recursive: true })
+  const locked = prepare(join(e.path, '.canvas')).locked
+  const p = describeDiagram({ id: e.id, name: e.name, root: e.path, ...(locked ? { locked } : {}) }, diagramId)
+  if (p) built.set(`${id}/${diagramId}`, p)
   return p
 }
 
