@@ -1,6 +1,7 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { z } from 'zod'
-import { type Layout, getContext, learnFromFirstDrawing, renderContext, setContext, styleNote } from './context.ts'
+import { ARROWS, CONTAINERS, CORNERS, DETAILS, FONTS as CTX_FONTS, LAYOUTS, LOOKS, MAX_MEANING, MAX_NOTE, MAX_TEXT, SPACING, TEXT_SIZES, type Layout, addLegendColor, contextIssues, getContext, learnFromFirstDrawing, renderContext, setContext, styleNote, updateContext } from './context.ts'
+import { suggestLegend } from './legend.ts'
 import { getProject } from './config.ts'
 import { COLORS, PALETTE } from './palette.ts'
 import { type Column, type El, type Scene, addColumns, addGraph, addGrid, addTimeline, addNode, autoLayout, addNodesInside, clearScene, connect, connect as connectNodes, addShapes, arrange, restyle, ARROWHEADS, FILLS, FONTS, resizeNodes, deleteNode, deleteNodes, describeLook, find, fixLayout, parseMermaid, describeNode, typeHints, elkPositions, elkAutoPositions, addTree, treeEdges, addSequence, addCycle, addQuadrant, addMindmap, getSpace, lint, listNodes, moveNode, mutate, readScene, resizeNode, revision, contentsOf, plainText, shiftElements, screenshotChunks, searchNodes, transformNodes, type Transform, setDetail, drawnInside, undo, updateNode } from './scene.ts'
@@ -297,9 +298,67 @@ const defs: Def[] = [
   },
   {
     name: 'get_context',
-    description: 'The user\'s context for the diagram the tools work on now, set in the canvas Context tab: how to work with the user (the same for every diagram), and this diagram\'s style (colour legend, text length, look) and what it is about. Each diagram has its own; re-read it after switching diagrams or when the user says they changed it. It overrides your defaults.',
+    description: 'The user\'s context for the diagram the tools work on now, set in the canvas Context tab (or with set_context): how to work with the user (the same for every diagram), and this diagram\'s style (colour legend, how arrows read, what stays uncoloured, text length, look) and what it is about. Each diagram has its own; re-read it after switching diagrams or when the user says they changed it. It overrides your defaults.',
+    shape: { json: z.boolean().optional().describe('Return the stored fields as JSON (the shape set_context takes) instead of the text.') },
+    run: async ({ json }) => {
+      if (!json) return renderContext()
+      const { rules, diagrams, layout, style } = getContext()
+      const { legend, arrowLegend, uncoloured, ...look } = style
+      const issues = contextIssues()
+      return JSON.stringify({ rules, about: diagrams, ...(layout ? { layout } : {}), legend, arrowLegend, uncoloured, style: look, ...(issues.length ? { issues } : {}) }, null, 2)
+    },
+  },
+  {
+    name: 'set_context',
+    description:
+      'Change the context of the diagram the tools work on now: what the Context tab shows (the open page updates at once) and get_context returns. Only the fields you pass change; `legend` replaces the whole colour legend (add_legend_color adds or renames one colour). Use when the user asks for a legend, a style or a description of the diagram, or agrees to one you proposed (suggest_legend drafts a legend from the canvas). Not for changing the user\'s texts or legend on your own. Never edit .canvas/**/context.json or rules.json instead: this is the way to save them. An invalid value is refused with the reason, nothing is dropped silently.',
+    shape: {
+      legend: z
+        .array(z.object({ color: z.string().describe(`${COLORS.join(', ')}, or the hex of one (stroke or fill, e.g. ${PALETTE.blue[0]} or ${PALETTE.blue[1]} for blue)`), meaning: z.string().max(MAX_MEANING).describe('What boxes of this colour are, e.g. "services the team owns"') }))
+        .max(COLORS.length)
+        .optional()
+        .describe('The whole colour legend, each palette colour at most once. [] removes it (boxes then stay uncoloured).'),
+      arrowLegend: z.string().max(MAX_NOTE).optional().describe('How the arrows read, e.g. "arrow colour = the source box\'s colour; solid = write, dashed = read". "" clears it.'),
+      uncoloured: z.string().max(MAX_NOTE).optional().describe('What stays uncoloured, e.g. "tables". "" clears it.'),
+      about: z.string().max(MAX_TEXT).optional().describe('About this diagram: what it is for, who reads it, its terms and conventions. Replaces the text.'),
+      rules: z.string().max(MAX_TEXT).optional().describe('How to work with the user, shared by every diagram of the project. Replaces the text; change it only when the user asks.'),
+      layout: z.enum(LAYOUTS).optional().describe('The kind of layout the diagram uses.'),
+      style: z
+        .object({
+          spacing: z.enum(SPACING),
+          textSize: z.enum(TEXT_SIZES),
+          corners: z.enum(CORNERS),
+          look: z.enum(LOOKS),
+          arrows: z.enum(ARROWS).describe('Arrow type for new arrows.'),
+          font: z.enum(CTX_FONTS),
+          containers: z.enum(CONTAINERS),
+          detail: z.enum(DETAILS),
+          limitWords: z.boolean(),
+          maxWords: z.number().int().min(1).max(30),
+        })
+        .partial()
+        .optional()
+        .describe('The look of new boxes (the Context tab\'s Diagram style).'),
+    },
+    run: async (args) => {
+      await updateContext(args)
+      return `Saved (the Context tab shows it now).\n\n${renderContext()}`
+    },
+  },
+  {
+    name: 'add_legend_color',
+    description: 'Add one colour to the diagram\'s colour legend, or change what a colour already in it means. The shortcut for set_context({ legend }) when only one colour changes. Use when the user says what a colour means or agrees to it.',
+    shape: {
+      color: z.string().describe(`${COLORS.join(', ')}, or the hex of one (stroke or fill)`),
+      meaning: z.string().min(1).max(MAX_MEANING).describe('What boxes of this colour are.'),
+    },
+    run: async ({ color, meaning }) => `${await addLegendColor(color, meaning)}\n\n${renderContext()}`,
+  },
+  {
+    name: 'suggest_legend',
+    description: 'Read the colours and arrow styles the diagram uses (box stroke and fill, arrow colour, solid or dashed, which box each arrow starts from) and set them against the colour legend: which colours the legend does not name, which boxes stay uncoloured, whether arrows take the colour of their source box. Ends with a set_context call to fill in. Use when the user asks for a legend for an existing diagram, or check_layout / a screenshot says boxes are coloured with a colour the legend does not name.',
     shape: {},
-    run: async () => renderContext(),
+    run: async () => suggestLegend(await readScene(), getContext().style),
   },
   {
     name: 'get_selection',
@@ -1288,6 +1347,8 @@ const contextNote = async () => {
   const { rules, style } = getContext()
   const lines: string[] = []
   if (rules.trim()) lines.push(`The user's standing rules (Context tab, current): ${rules.trim().slice(0, 500)}`)
+  if (style.uncoloured.trim()) lines.push(`Left uncoloured (Context tab): ${style.uncoloured.trim()}`)
+  if (style.arrowLegend.trim()) lines.push(`Arrows (Context tab): ${style.arrowLegend.trim()}`)
   if (style.legend.length) {
     const stroke = new Set(style.legend.map((l) => PALETTE[l.color]?.[0]))
     const used = (await readScene()).elements.filter((e) => !e.isDeleted && stroke.has(e.strokeColor)).length
@@ -1328,6 +1389,8 @@ const ALIASES: Record<string, Record<string, string>> = {
   connect: { source: 'from', target: 'to', fromId: 'from', toId: 'to' },
   move_node: { left: 'x', top: 'y' },
   resize_node: { w: 'width', h: 'height' },
+  set_context: { diagrams: 'about', arrowRules: 'arrowLegend', arrowConventions: 'arrowLegend' },
+  add_legend_color: { colour: 'color' },
 }
 const TITLE = { text: 'title', name: 'title', label: 'title' }
 const KIDS = { nodes: 'items', children: 'items', activities: 'items' }
@@ -1364,9 +1427,9 @@ export function normalizeCall(body: any): any {
 /** Groups of tools a client can ask for (`?toolsets=read,draw` or the X-MCP-Toolsets header); without it every tool is served.
  *  Fewer tools means fewer schemas to read at every step. */
 const TOOLSETS: Record<string, string[]> = {
-  read: ['list_nodes', 'find_nodes', 'get_node', 'get_space', 'check_layout', 'screenshot', 'get_context', 'get_selection', 'get_notes', 'list_diagrams', 'plan_diagram', 'read_guide', 'get_generated'],
+  read: ['list_nodes', 'find_nodes', 'get_node', 'get_space', 'check_layout', 'screenshot', 'get_context', 'suggest_legend', 'get_selection', 'get_notes', 'list_diagrams', 'plan_diagram', 'read_guide', 'get_generated'],
   draw: ['draw_mermaid', 'add_graph', 'add_columns', 'add_grid', 'add_timeline', 'add_tree', 'add_sequence', 'add_cycle', 'add_quadrant', 'add_mindmap', 'add_chart', 'add_sticky_notes', 'add_node', 'add_nodes', 'add_shapes', 'connect'],
-  edit: ['update_node', 'update_nodes', 'move_node', 'move_nodes', 'resize_node', 'resize_nodes', 'delete_node', 'delete_nodes', 'clear', 'arrange', 'fix_layout', 'auto_layout', 'undo', 'edit_nodes', 'transform_nodes', 'delete_generated'],
+  edit: ['update_node', 'update_nodes', 'move_node', 'move_nodes', 'resize_node', 'resize_nodes', 'delete_node', 'delete_nodes', 'clear', 'arrange', 'fix_layout', 'auto_layout', 'undo', 'edit_nodes', 'transform_nodes', 'delete_generated', 'set_context', 'add_legend_color'],
   notes: ['add_note', 'update_note', 'delete_note', 'export_decisions'],
   diagrams: ['open_diagram', 'create_diagram', 'rename_diagram', 'export_diagram'],
   present: ['get_animations', 'set_animation'],
@@ -1475,7 +1538,7 @@ const withRev = (d: Def): Def['run'] => async (args: any) => {
 
 /** Tool hints for the client (MCP spec). Unset, a client must assume a tool can destroy data and reach the open world,
  *  so every tool says what it does: reads are auto-approvable, only deletes and undo are flagged destructive. */
-const READ_ONLY = new Set(['list_nodes', 'find_nodes', 'get_node', 'get_space', 'check_layout', 'screenshot', 'get_context', 'get_selection', 'get_notes', 'get_animations', 'list_diagrams', 'plan_diagram', 'read_guide', 'get_generated'])
+const READ_ONLY = new Set(['list_nodes', 'find_nodes', 'get_node', 'get_space', 'check_layout', 'screenshot', 'get_context', 'suggest_legend', 'get_selection', 'get_notes', 'get_animations', 'list_diagrams', 'plan_diagram', 'read_guide', 'get_generated'])
 const DESTRUCTIVE = new Set(['clear', 'delete_node', 'delete_nodes', 'undo', 'delete_note', 'edit_nodes', 'delete_generated'])
 const OPEN_WORLD = new Set(['add_shapes']) // fetches images and embeds from URLs
 const annotationsOf = (name: string) =>

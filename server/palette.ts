@@ -8,3 +8,12 @@ export const PALETTE: Record<string, [string, string]> = {
   gray: ['#495057', '#dee2e6'],
 }
 export const COLORS = Object.keys(PALETTE) as [string, ...string[]]
+
+/** The palette name for a name in any case ("Blue", "grey") or the hex of a palette stroke or fill; undefined otherwise. */
+export function paletteName(c: unknown): string | undefined {
+  if (typeof c !== 'string') return undefined
+  const v = c.trim().toLowerCase()
+  if (v === 'grey') return 'gray'
+  if (PALETTE[v]) return v
+  return COLORS.find((n) => PALETTE[n].includes(v))
+}

@@ -6,7 +6,7 @@ import { readFile, stat } from 'node:fs/promises'
 import { basename, dirname } from 'node:path'
 import { cur, perDiagram, runIn, type Project } from './project.ts'
 import { emit } from './events.ts'
-import { styleValues } from './context.ts'
+import { styleValues, unwatchContext, watchContext } from './context.ts'
 import { contentHash, entries as historyEntries, peek, push } from './history.ts'
 import { currentTurn } from './turn.ts'
 import { PALETTE } from './palette.ts'
@@ -195,8 +195,9 @@ export function undo(id?: string): Promise<string> {
   })
 }
 
-/** Pick up edits made to the file outside the app (CLI, extension, editor). Starts once per diagram, on first use. */
+/** Pick up edits made to the file (and the diagram's context) outside the app (CLI, extension, editor). Starts once per diagram, on first use. */
 export function watchDisk(p: Project) {
+  watchContext(p)
   runIn(p, () => {
     const m = mem()
     if (m.watcher) return
@@ -228,6 +229,7 @@ export function watchDisk(p: Project) {
 }
 
 export function stopWatching(p: Project) {
+  unwatchContext(p)
   runIn(p, () => {
     const m = mem()
     m.watcher?.close()
@@ -2886,7 +2888,7 @@ export function describeLook(s: Scene) {
   // Colour only means something when the legend names it.
   const named = new Set(legend.map((c) => PALETTE[c]?.[0]))
   const stray = nodes.filter((n) => !LINEAR.has(n.type) && n.type !== 'text' && Object.values(PALETTE).some(([stroke]) => stroke === n.strokeColor) && !named.has(n.strokeColor))
-  if (stray.length) out.push(`${stray.length} box(es) are coloured with a colour the legend does not name${legend.length ? '' : ' (there is no legend)'}: ${stray.slice(0, 5).map((n) => n.id).join(', ')}.`)
+  if (stray.length) out.push(`${stray.length} box(es) are coloured with a colour the legend does not name${legend.length ? '' : ' (there is no legend)'}: ${stray.slice(0, 5).map((n) => n.id).join(', ')}. suggest_legend lists the colours in use; set_context saves a legend the user agrees to.`)
   if (legend.length && !nodes.some((n) => named.has(n.strokeColor)))
     out.push(`The colour legend names ${legend.join(', ')} (get_context has what they mean), but no box uses one: colour the boxes a legend entry describes (update_nodes with color), or say that none fits.`)
   // Times or dates on many boxes but no axis of ticks: a schedule drawn as something else.

@@ -31,6 +31,7 @@ export const CANVAS_RULES = `# Canvas rules
 - When the user says "this box", "these", "here", or names no target ("rephrase", "make it red"), call get_selection first. The selection is the scope: change only it, never its neighbours or the rest, unless the user says "all" / "the whole diagram" or names other boxes. When nothing is selected, the whole open diagram is the selection. If the request seems to need more, ask instead of widening it.
 - Before discussing or changing a box, read its notes (get_node includes them, or get_notes). When something is settled about a box (a decision and why, a fact, an open question), save it with add_note on that node, in a sentence or two; delete the note when the decision is reversed.
 - Change the diagram only through the canvas tools, never by editing the .canvas/ files. If a change turns out wrong, undo restores the canvas from before it. Keep the diagram's existing wording and colours.
+- The Context tab (colour legend, how arrows read, what stays uncoloured, style, what the diagram is about) is saved with set_context or add_legend_color, never by writing context.json; suggest_legend drafts a legend from the colours on the canvas. Change it when the user asks or agrees.
 - Before your first drawing in a session call read_guide (topics workflow, choose): ask first for a new diagram, draw whole diagrams in one call, verify the layout, look at a screenshot.`
 
 /** The guide text for the topics asked for (all of them when none is named). */

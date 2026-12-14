@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url'
 import { MAIN, PORT, PROD, addProject, getProject, hiddenProjects, isLocalRequest, listProjects, loadProjects, removeProject, startPath } from './config.ts'
 import { activeId, createDiagram, deleteDiagram, listDiagrams, renameDiagram, setActive, target } from './diagrams.ts'
 import { cur, runIn, type Project } from './project.ts'
-import { getContext, setContext } from './context.ts'
+import { contextIssues, getContext, setContext } from './context.ts'
 import { contentHash, list } from './history.ts'
 import { endTurn, startTurn } from './turn.ts'
 import { subscribe } from './events.ts'
@@ -53,7 +53,7 @@ async function api(req: IncomingMessage, res: ServerResponse, path: string, qs =
     if (path === '/api/scene') return send(res, 200, await readScene())
     if (path === '/api/state') return send(res, 200, { name: cur().name, notes: await notes.all() })
     if (path === '/api/diagrams') return send(res, 200, { diagrams: await listDiagrams(), current: cur().diagramId })
-    if (path === '/api/context') return send(res, 200, getContext())
+    if (path === '/api/context') return send(res, 200, { ...getContext(), issues: contextIssues() })
     if (path === '/api/animation') return send(res, 200, { animations: await getAnimations() })
     if (path === '/api/llms') return send(res, 200, { llms: llms().map(({ id, name, kind }) => ({ id, name, kind })), current: projectLlm(cur().id).id })
     if (path === '/api/diff') {
