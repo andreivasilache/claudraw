@@ -374,12 +374,35 @@ body.resizing-side iframe, body.resizing-side canvas { pointer-events: none; }
 .sidebar .nav-tabs button:hover { color: var(--fg); }
 .sidebar .nav-tabs button.on { background: var(--bg); color: var(--fg); font-weight: 600; box-shadow: 0 1px 2px #0000001a, 0 0 0 1px var(--line); }
 .sidebar .anim-mode { margin: 0; padding: 0; border: 0; }
-.steps-pop.inline { position: static; width: auto; max-height: none; overflow: visible; padding: 0; gap: 10px; border: 0; background: none; box-shadow: none; }
-.steps-pop.inline button { height: 32px; padding: 0 12px; font-size: 13px; }
-.steps-pop.inline button.link { height: auto; padding: 0 4px; font-size: 12px; }
-.steps-pop.inline button.present { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); font-weight: 600; }
-.steps-pop.inline button.present:disabled { background: var(--card); border-color: var(--line); color: var(--muted); }
-.steps-pop.inline .anim-head select, .steps-pop.inline input { font-size: 13px; padding: 6px 8px; }
-.steps-pop.inline .hint { font-size: 12px; }
-.steps-pop.inline li span { font-size: 13px; }
-.steps-pop.inline li > b { width: 22px; height: 22px; border-radius: 11px; font-size: 11px; line-height: 22px; }
+.steps-pop.inline { position: static; width: auto; max-height: none; overflow: visible; padding: 0; gap: 12px; border: 0; background: none; box-shadow: none; }
+.steps-pop.inline h4 { margin: 0; }
+.steps-pop.inline button { height: 34px; padding: 0 12px; font-size: 13px; border-radius: 8px; }
+.steps-pop.inline .anim-top { display: flex; align-items: center; justify-content: space-between; margin: 0 0 -2px 8px; }
+.steps-pop.inline .anim-top h4 { margin: 0; }
+.steps-pop.inline button.ghost { height: 26px; padding: 0 10px; border-color: transparent; background: none; color: var(--accent); font-weight: 600; }
+.steps-pop.inline button.ghost:hover { background: var(--card); }
+.steps-pop.inline button.primary { border-color: var(--accent); background: var(--accent); color: var(--accent-fg); font-weight: 600; }
+.steps-pop.inline button.primary:hover:not(:disabled) { filter: brightness(1.08); }
+.steps-pop.inline button.primary:disabled { border-color: var(--line); background: var(--card); color: var(--muted); }
+.steps-pop.inline button.present { height: 40px; margin-top: 4px; font-size: 14px; }
+.anim-empty { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 28px 16px 20px; border: 1px dashed var(--line); border-radius: 12px; text-align: center; }
+.anim-empty .ico { display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; margin-bottom: 4px; border-radius: 12px; background: color-mix(in srgb, var(--accent) 16%, var(--card)); color: var(--accent); font-size: 18px; }
+.anim-empty b { font-size: 15px; }
+.anim-empty p { margin: 0 0 12px; font-size: 13px; line-height: 1.45; color: var(--muted); }
+.anim-empty button { width: 100%; }
+.anim-card { display: flex; flex-direction: column; gap: 8px; padding: 10px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); }
+.anim-name-row { display: flex; gap: 6px; }
+.anim-name-row .anim-name { flex: 1; min-width: 0; font-weight: 600; }
+.steps-pop.inline button.icon { flex: none; width: 34px; padding: 0; border-color: transparent; background: none; font-size: 14px; opacity: .6; }
+.steps-pop.inline button.icon:hover { opacity: 1; background: var(--bg); }
+.steps-pop.inline select, .steps-pop.inline input { width: 100%; font-size: 13px; padding: 7px 9px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); color: var(--fg); }
+.steps-pop.inline ol { gap: 8px; }
+.steps-pop.inline li { align-items: flex-start; padding: 8px 8px 8px 4px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); }
+.steps-pop.inline li > div input { padding: 5px 7px; font-size: 12px; }
+.steps-pop.inline li span { font-size: 13px; font-weight: 500; }
+.steps-pop.inline li > b { width: 22px; height: 22px; border-radius: 11px; background: var(--accent); color: var(--accent-fg); font-size: 11px; line-height: 22px; }
+.steps-pop.inline li button.link { height: auto; padding: 0 4px; border: 0; background: none; font-size: 16px; text-decoration: none; }
+.steps-pop.inline button.add-step { display: flex; gap: 8px; align-items: center; justify-content: center; border: 1px dashed var(--line); background: none; color: var(--muted); }
+.steps-pop.inline button.add-step span { font-size: 18px; line-height: 1; }
+.steps-pop.inline button.add-step:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
+.steps-pop.inline button.add-step:not(:disabled) { border-color: color-mix(in srgb, var(--accent) 50%, var(--line)); color: var(--accent); }
