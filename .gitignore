@@ -1,3 +1,5 @@
 node_modules
 .DS_Store
 *.tgz
+# The readable copy of this repository's own scratch diagrams (.canvas/ is ignored too)
+docs/claudraw-diagrams/
