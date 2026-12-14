@@ -384,17 +384,18 @@ body.resizing-side iframe, body.resizing-side canvas { pointer-events: none; }
 .steps-pop.inline button.primary { border-color: var(--accent); background: var(--accent); color: var(--accent-fg); font-weight: 600; }
 .steps-pop.inline button.primary:hover:not(:disabled) { filter: brightness(1.08); }
 .steps-pop.inline button.primary:disabled { border-color: var(--line); background: var(--card); color: var(--muted); }
-.steps-pop.inline button.present { height: 40px; margin-top: 4px; font-size: 14px; }
+.steps-pop.inline button.present { position: sticky; bottom: 0; z-index: 1; height: 40px; margin-top: 4px; font-size: 14px; box-shadow: 0 0 0 6px var(--bg); }
 .anim-empty { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 28px 16px 20px; border: 1px dashed var(--line); border-radius: 12px; text-align: center; }
 .anim-empty .ico { display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; margin-bottom: 4px; border-radius: 12px; background: color-mix(in srgb, var(--accent) 16%, var(--card)); color: var(--accent); font-size: 18px; }
 .anim-empty b { font-size: 15px; }
 .anim-empty p { margin: 0 0 12px; font-size: 13px; line-height: 1.45; color: var(--muted); }
 .anim-empty button { width: 100%; }
-.anim-card { display: flex; flex-direction: column; gap: 8px; padding: 10px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); }
-.anim-name-row { display: flex; gap: 6px; }
-.anim-name-row .anim-name { flex: 1; min-width: 0; font-weight: 600; }
+.anim-card { display: flex; gap: 4px; align-items: center; padding: 10px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); }
 .steps-pop.inline button.icon { flex: none; width: 34px; padding: 0; border-color: transparent; background: none; font-size: 14px; opacity: .6; }
 .steps-pop.inline button.icon:hover { opacity: 1; background: var(--bg); }
+.anim-card select, .anim-card input { flex: 1; min-width: 0; font-weight: 600; }
+.steps-pop.inline textarea { display: block; width: 100%; resize: none; field-sizing: content; min-height: 0; padding: 5px 7px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--fg); font: inherit; font-size: 12px; line-height: 1.4; }
+.steps-pop.inline textarea:focus, .steps-pop.inline input:focus { outline: none; border-color: var(--accent); }
 .steps-pop.inline select, .steps-pop.inline input { width: 100%; font-size: 13px; padding: 7px 9px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); color: var(--fg); }
 .steps-pop.inline ol { gap: 8px; }
 .steps-pop.inline li { align-items: flex-start; padding: 8px 8px 8px 4px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); }

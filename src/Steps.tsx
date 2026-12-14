@@ -35,7 +35,7 @@ function StepRow({ n, step, names, drag, setDrag, onMove, onChange }: { n: numbe
       <b>{n + 1}</b>
       <div>
         <span title={names}>{names || '(boxes deleted)'}</span>
-        <input value={caption} placeholder="Caption (optional)" onChange={(e) => setCaption(e.target.value)} onBlur={() => caption.trim() !== (step.caption ?? '') && onChange('caption', caption)} />
+        <textarea rows={1} value={caption} placeholder="Caption (optional)" onChange={(e) => setCaption(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), (e.target as HTMLTextAreaElement).blur())} onBlur={() => caption.trim() !== (step.caption ?? '') && onChange('caption', caption)} />
       </div>
       <button className="link" onClick={() => onChange('delete')} title="Remove step">×</button>
     </li>
@@ -43,9 +43,10 @@ function StepRow({ n, step, names, drag, setDrag, onMove, onChange }: { n: numbe
 }
 
 /** Presentations of this diagram, in the sidebar: pick one, edit its steps ("+ Step" takes the current selection), play it. */
-export function Steps({ animations, setAnimations, selected, nameOf, onPresent, onPreview }: { animations: Animation[]; setAnimations: (a: Animation[]) => void; selected: string[]; nameOf: (id: string) => string | null; onPresent: (steps: Step[]) => void; onPreview: (steps: Step[] | null) => void }) {
+export function Steps({ animations, setAnimations, selected, labelOf, onPresent, onPreview }: { animations: Animation[]; setAnimations: (a: Animation[]) => void; selected: string[]; labelOf: (ids: string[]) => string; onPresent: (steps: Step[]) => void; onPreview: (steps: Step[] | null) => void }) {
   const [at, setAt] = useState(0)
   const [name, setName] = useState('')
+  const [renaming, setRenaming] = useState(false)
   const i = Math.min(at, Math.max(0, animations.length - 1))
   const anim = animations[i] as Animation | undefined
   useEffect(() => setName(anim?.name ?? ''), [anim?.name])
@@ -68,6 +69,7 @@ export function Steps({ animations, setAnimations, selected, nameOf, onPresent, 
     const t = name.trim()
     if (t && t !== anim?.name && !animations.some((a) => a.name === t)) patch({ name: t })
     else setName(anim?.name ?? '')
+    setRenaming(false)
   }
   const [drag, setDrag] = useState<Drag>({ from: null, over: null })
   const move = (from: number, to: number) => {
@@ -101,21 +103,21 @@ export function Steps({ animations, setAnimations, selected, nameOf, onPresent, 
       ) : (
         <>
           <div className="anim-card">
-            {animations.length > 1 && (
+            {renaming ? (
+              <input autoFocus className="anim-name" value={name} onChange={(e) => setName(e.target.value)} onBlur={rename} onKeyDown={(e) => e.key === 'Enter' ? (e.target as HTMLInputElement).blur() : e.key === 'Escape' && (e.stopPropagation(), setName(anim.name), setRenaming(false))} />
+            ) : (
               <select value={i} onChange={(e) => setAt(Number(e.target.value))} title="Choose the presentation">
                 {animations.map((a, j) => <option key={a.name} value={j}>{a.name} ({a.steps.length})</option>)}
               </select>
             )}
-            <div className="anim-name-row">
-              <input className="anim-name" value={name} onChange={(e) => setName(e.target.value)} onBlur={rename} onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()} title="Rename" />
-              <button className="icon" onClick={() => { save(animations.filter((_, j) => j !== i)); setAt(0) }} title="Delete this animation">🗑</button>
-            </div>
+            <button className="icon" onClick={() => setRenaming(true)} title="Rename">✎</button>
+            <button className="icon" onClick={() => { save(animations.filter((_, j) => j !== i)); setAt(0) }} title="Delete this animation">🗑</button>
           </div>
           <h4>Steps{anim.steps.length > 0 && ` · ${anim.steps.length}`}</h4>
           {anim.steps.length > 0 && (
             <ol>
               {anim.steps.map((s, k) => (
-                <StepRow key={`${anim.name}:${k}:${s.ids.join()}`} n={k} step={s} drag={drag} setDrag={setDrag} onMove={move} names={s.ids.map((id) => nameOf(id)).filter(Boolean).join(', ')} onChange={(op, c) => edit(k, op, c)} />
+                <StepRow key={`${anim.name}:${k}:${s.ids.join()}`} n={k} step={s} drag={drag} setDrag={setDrag} onMove={move} names={labelOf(s.ids)} onChange={(op, c) => edit(k, op, c)} />
               ))}
             </ol>
           )}

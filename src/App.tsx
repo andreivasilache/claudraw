@@ -370,6 +370,15 @@ export function App() {
     },
     [boxes, textOf],
   )
+  /** A step's boxes by name; its arrows are counted, not named "arrow". */
+  const stepLabel = useCallback(
+    (ids: string[]) => {
+      const named = ids.filter((id) => boxes.get(id) && boxes.get(id)!.type !== 'arrow').map((id) => nameOf(id))
+      const arrows = ids.filter((id) => boxes.get(id)?.type === 'arrow').length
+      return [...named, ...(arrows ? [arrows === 1 ? 'arrow' : `${arrows} arrows`] : [])].join(', ')
+    },
+    [boxes, nameOf],
+  )
   const focusNode = useCallback(
     (id: string) => {
       const el = boxes.get(id)
@@ -475,7 +484,7 @@ export function App() {
           mode={navMode}
           setMode={setNavMode}
           animationCount={state.animations.length}
-          animations={<Steps animations={state.animations} setAnimations={state.setAnimations} selected={selection.map((x) => x.id)} nameOf={nameOf} onPresent={startPresent} onPreview={setPreview} />}
+          animations={<Steps animations={state.animations} setAnimations={state.setAnimations} selected={selection.map((x) => x.id)} labelOf={stepLabel} onPresent={startPresent} onPreview={setPreview} />}
         />
       )}
       <div className="stage" ref={stageRef}>
