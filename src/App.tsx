@@ -120,6 +120,30 @@ export function App() {
     try { localStorage.setItem('canvas.nav', o ? '0' : '1') } catch { /* ignore */ }
     return !o
   })
+  const NAV_MIN = 200
+  const NAV_MAX = 480
+  const [navWidth, setNavWidth] = useState<number | null>(() => {
+    try { return Number(localStorage.getItem('canvas.navWidth')) || null } catch { return null }
+  })
+  const startNavResize = (e: React.PointerEvent<HTMLDivElement>) => {
+    e.preventDefault()
+    const el = e.currentTarget
+    el.setPointerCapture(e.pointerId)
+    const left = el.getBoundingClientRect().left
+    const move = (ev: PointerEvent) => setNavWidth(Math.round(Math.min(Math.max(ev.clientX - left + (navWidth ?? 260), NAV_MIN), NAV_MAX)))
+    const up = () => {
+      el.removeEventListener('pointermove', move)
+      el.removeEventListener('pointerup', up)
+      document.body.classList.remove('resizing-side')
+      setNavWidth((w) => {
+        try { if (w) localStorage.setItem('canvas.navWidth', String(w)) } catch { /* ignore */ }
+        return w
+      })
+    }
+    document.body.classList.add('resizing-side')
+    el.addEventListener('pointermove', move)
+    el.addEventListener('pointerup', up)
+  }
   const [tab, setTab] = useState<'code' | 'context' | 'decisions'>('code')
   const [sideWidth, setSideWidth] = useState<number | null>(() => {
     try { return Number(localStorage.getItem('canvas.sideWidth')) || null } catch { return null }
@@ -485,8 +509,10 @@ export function App() {
           setMode={setNavMode}
           animationCount={state.animations.length}
           animations={<Steps animations={state.animations} setAnimations={state.setAnimations} selected={selection.map((x) => x.id)} labelOf={stepLabel} onPresent={startPresent} onPreview={setPreview} />}
+          width={navWidth}
         />
       )}
+      {navOpen && <div className="nav-resize" onPointerDown={startNavResize} onDoubleClick={() => { setNavWidth(null); try { localStorage.removeItem('canvas.navWidth') } catch { /* ignore */ } }} title="Drag to resize, double-click to reset" />}
       <div className="stage" ref={stageRef}>
         <Excalidraw
           excalidrawAPI={(a) => (apiRef.current = a)}

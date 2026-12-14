@@ -407,3 +407,10 @@ body.resizing-side iframe, body.resizing-side canvas { pointer-events: none; }
 .steps-pop.inline button.add-step span { font-size: 18px; line-height: 1; }
 .steps-pop.inline button.add-step:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
 .steps-pop.inline button.add-step:not(:disabled) { border-color: color-mix(in srgb, var(--accent) 50%, var(--line)); color: var(--accent); }
+
+/* Drag handle on the sidebar's right edge (zero width, so it takes no room) */
+.nav-resize { position: relative; flex: none; width: 0; z-index: 10; }
+.nav-resize::before { content: ''; position: absolute; top: 0; bottom: 0; left: -5px; width: 10px; cursor: col-resize; touch-action: none; }
+.nav-resize::after { content: ''; position: absolute; top: 0; bottom: 0; left: -1px; width: 2px; background: transparent; transition: background .12s; pointer-events: none; }
+.nav-resize:hover::after, body.resizing-side .nav-resize::after { background: var(--accent); }
+.presenting .nav-resize { display: none; }

@@ -8,7 +8,7 @@ type Project = { id: string; name: string; exists?: boolean; hasCanvas?: boolean
 export type NavMode = 'diagrams' | 'animations'
 
 /** Left sidebar. Diagrams mode: the open project's diagrams and the other projects. Animations mode: only the presentation editor (`animations`), no switching. */
-export function Sidebar({ diagrams, onChanged, flash, mode, setMode, animations, animationCount }: { diagrams: Diagram[]; onChanged: () => void; flash: (t: string) => void; mode: NavMode; setMode: (m: NavMode) => void; animations: ReactNode; animationCount: number }) {
+export function Sidebar({ diagrams, onChanged, flash, mode, setMode, animations, animationCount, width }: { diagrams: Diagram[]; onChanged: () => void; flash: (t: string) => void; mode: NavMode; setMode: (m: NavMode) => void; animations: ReactNode; animationCount: number; width: number | null }) {
   const [projects, setProjects] = useState<Project[]>([])
   useEffect(() => {
     fetch('/api/projects').then((r) => r.json()).then((l: Project[]) => Array.isArray(l) && setProjects(l)).catch(() => {})
@@ -17,7 +17,7 @@ export function Sidebar({ diagrams, onChanged, flash, mode, setMode, animations,
   const current = projects.find((p) => `/p/${encodeURIComponent(p.id)}` === here || `/p/${p.id}` === here)
   const others = projects.filter((p) => p !== current && p.exists !== false && p.hasCanvas !== false && !p.locked)
   return (
-    <aside className="sidebar">
+    <aside className="sidebar" style={width ? { width } : undefined}>
       <a className="brand" href="/" title="All projects">
         <img src="/logo.svg" alt="" />
         <span>Claudraw</span>
