@@ -5,7 +5,9 @@ Versions follow [semver](https://semver.org). The data in a project's `.canvas/`
 release**; the tool upgrades older projects itself (keeping a backup) and refuses to write to a project written by a newer
 one.
 
-## Unreleased
+## 1.1.0 (2026-12-14)
+
+Same data format as 1.0.0 (v1): projects open in either version.
 
 ### Added
 - MCP tools for the Context tab: `set_context` (legend, arrow conventions, what stays uncoloured, style, about, rules; only
@@ -18,6 +20,13 @@ one.
   again), plus a README index. Rewritten on every change; the picture is drawn by an open canvas page. It only replaces or
   deletes its own files (`.canvas/mirror.json`); `"mirror"` in `.canvas/canvas.config.json` moves it or turns it off.
   `canvas check` exits 1 while the copy is behind. New file `.canvas/mirror.json`, ignored by older versions; no migration.
+
+### Changed
+- A collapsible left sidebar with the project and diagram switcher (project avatars, the Claudraw logo, a new-diagram
+  row); drag its right edge to resize it (200-480px, remembered, double-click resets). The toggle has a label and sits
+  above the zoom and undo controls.
+- The animations editor is a mode of the sidebar: an empty state, one card per step (named by its boxes, arrows left out,
+  captions wrapped, renamed on demand) and a primary, sticky Present button.
 
 ### Fixed
 - An edit of `context.json` or `rules.json` made while the server runs (an editor, a script) was overwritten by the copy in
