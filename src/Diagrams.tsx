@@ -4,6 +4,7 @@ import { api, DIAGRAM, diagramUrl, type Diagram } from './api.ts'
 /** The open project's diagrams, listed in the sidebar: switch, create, rename and delete. Each is its own canvas with its own notes and history. */
 export function Diagrams({ diagrams, onChanged, flash }: { diagrams: Diagram[]; onChanged: () => void; flash: (t: string) => void }) {
   const [newName, setNewName] = useState('')
+  const [adding, setAdding] = useState(false)
   const [editing, setEditing] = useState<{ id: string; name: string } | null>(null)
 
   const create = async () => {
@@ -61,16 +62,29 @@ export function Diagrams({ diagrams, onChanged, flash }: { diagrams: Diagram[]; 
             ),
           )}
         </ul>
-        <form
-          className="new"
-          onSubmit={(e) => {
-            e.preventDefault()
-            void create()
-          }}
-        >
-          <input value={newName} maxLength={60} placeholder="New diagram name" onChange={(e) => setNewName(e.target.value)} />
-          <button type="submit" disabled={!newName.trim()}>+ New</button>
-        </form>
+        {adding ? (
+          <form
+            className="new"
+            onSubmit={(e) => {
+              e.preventDefault()
+              void create()
+            }}
+          >
+            <input
+              autoFocus
+              value={newName}
+              maxLength={60}
+              placeholder="Diagram name"
+              onChange={(e) => setNewName(e.target.value)}
+              onKeyDown={(e) => e.key === 'Escape' && (e.stopPropagation(), setAdding(false), setNewName(''))}
+            />
+            <button type="submit" disabled={!newName.trim()}>Add</button>
+          </form>
+        ) : (
+          <button className="add-row" onClick={() => setAdding(true)}>
+            <span>+</span> New diagram
+          </button>
+        )}
     </div>
   )
 }

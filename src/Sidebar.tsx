@@ -16,8 +16,13 @@ export function Sidebar({ diagrams, onChanged, flash }: { diagrams: Diagram[]; o
   const others = projects.filter((p) => p !== current && p.exists !== false && p.hasCanvas !== false && !p.locked)
   return (
     <aside className="sidebar">
+      <a className="brand" href="/" title="All projects">
+        <img src="/logo.svg" alt="" />
+        <span>Claudraw</span>
+      </a>
       <section>
-        <h4>{current?.name ?? 'Project'}</h4>
+        <h4>Project</h4>
+        <div className="project-name">{current?.name ?? 'Project'}</div>
         <Diagrams diagrams={diagrams} onChanged={onChanged} flash={flash} />
       </section>
       <section>
@@ -25,11 +30,17 @@ export function Sidebar({ diagrams, onChanged, flash }: { diagrams: Diagram[]; o
         <ul className="projects">
           {others.map((p) => (
             <li key={p.id}>
-              <a href={`/p/${encodeURIComponent(p.id)}/`} title={`Open "${p.name}"`}>{p.name}</a>
+              <a href={`/p/${encodeURIComponent(p.id)}/`} title={`Open "${p.name}"`}>
+                <b>{p.name.charAt(0).toUpperCase()}</b>
+                <span>{p.name}</span>
+              </a>
             </li>
           ))}
           <li>
-            <a href="/" title="All projects">All projects…</a>
+            <a className="all" href="/" title="All projects">
+              <b>⊞</b>
+              <span>All projects</span>
+            </a>
           </li>
         </ul>
       </section>
