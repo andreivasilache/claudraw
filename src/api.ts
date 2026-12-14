@@ -86,6 +86,8 @@ export function useCanvasState(
       // The Context tab listens for this itself (set_context, or context.json edited outside the canvas).
       else if (e.type === 'context') window.dispatchEvent(new Event(CONTEXT_EVENT))
       else if (e.type === 'screenshot') cbs.current.onScreenshot(e.reqId, e.ids, !!e.context)
+      // The readable copy (docs/claudraw-diagrams) needs a picture; loaded on demand, the page rarely gets this.
+      else if (e.type === 'mirror') void import('./mirror.ts').then((m) => m.renderMirror(e.reqId, e.diagram))
       else if (e.type === 'export') cbs.current.onExport(e.reqId, { format: e.format, ids: e.ids ?? [], scale: e.scale ?? 2, background: e.background !== false, dark: e.dark ?? null })
       else void loaders[e.type]?.()
     }
