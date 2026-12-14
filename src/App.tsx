@@ -5,7 +5,7 @@ import type { BinaryFiles, ExcalidrawImperativeAPI } from '@excalidraw/excalidra
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { api, BASE, DIAGRAM, statusOf, useCanvasState, type Diff } from './api.ts'
 import { ExportMenu, type ExportFormat } from './ExportMenu.tsx'
-import { Diagrams } from './Diagrams.tsx'
+import { Sidebar } from './Sidebar.tsx'
 import { DiffOverlay } from './DiffOverlay.tsx'
 import { Context } from './Context.tsx'
 import { ContextMenu, type MenuItem } from './ContextMenu.tsx'
@@ -112,6 +112,13 @@ export function App() {
   const [view, setView] = useState<View>({ scrollX: 0, scrollY: 0, zoom: 1 })
   const [onlyQuestions, setOnlyQuestions] = useState(false)
   const [panelOpen, setPanelOpen] = useState(true)
+  const [navOpen, setNavOpen] = useState(() => {
+    try { return localStorage.getItem('canvas.nav') !== '0' } catch { return true }
+  })
+  const toggleNav = () => setNavOpen((o) => {
+    try { localStorage.setItem('canvas.nav', o ? '0' : '1') } catch { /* ignore */ }
+    return !o
+  })
   const [tab, setTab] = useState<'code' | 'context' | 'decisions'>('code')
   const [sideWidth, setSideWidth] = useState<number | null>(() => {
     try { return Number(localStorage.getItem('canvas.sideWidth')) || null } catch { return null }
@@ -459,6 +466,7 @@ export function App() {
 
   return (
     <div className={`app${presenting ? ' presenting' : ''}`}>
+      {navOpen && <Sidebar diagrams={state.diagrams} onChanged={state.reloadDiagrams} flash={flash} />}
       <div className="stage" ref={stageRef}>
         <Excalidraw
           excalidrawAPI={(a) => (apiRef.current = a)}
@@ -481,14 +489,12 @@ export function App() {
         {preview && !playing && <StepBadges steps={preview} boxes={boxes} view={view} />}
         {revertDiff ? <DiffOverlay diff={revertDiff} view={view} preview /> : diff && <DiffOverlay diff={diff} view={view} onClose={() => setDiffId(null)} />}
         {menu && boxes.has(menu.id) && <ContextMenu x={menu.x} y={menu.y} title={selection.length > 1 ? `${selection.length} boxes` : (nameOf(menu.id) ?? '')} items={menuItems(menu.id)} onClose={() => setMenu(null)} />}
+        <button className="nav-toggle" onClick={toggleNav} title={navOpen ? 'Hide the sidebar' : 'Show the sidebar'} aria-expanded={navOpen}>
+          {navOpen ? '‹' : '›'}
+        </button>
         {toast && <div className="toast">{toast}</div>}
         {playing && apiRef.current && <Presenter xa={apiRef.current} steps={playing} onExit={stopPresent} />}
         <div className="bar bar-center">
-          <a className="back" href="/" title="All projects">
-            ← Projects
-          </a>
-          <Diagrams diagrams={state.diagrams} onChanged={state.reloadDiagrams} flash={flash} />
-          <span className="bar-sep" />
           {hasQuestions && (
             <button className={onlyQuestions ? 'on' : ''} onClick={() => setOnlyQuestions((o) => !o)} title="Show only boxes with open questions">
               ? open questions

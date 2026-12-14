@@ -331,3 +331,25 @@ body.resizing-side iframe, body.resizing-side canvas { pointer-events: none; }
 .dd-item .dd-hint { font-size: 11px; color: var(--muted); }
 .dd-item .dd-check { flex: none; width: 14px; display: flex; color: var(--tone); }
 .dd-item[aria-selected='true'] .dd-name { font-weight: 600; }
+
+/* Left sidebar (projects, diagrams) and its collapse button next to Excalidraw's zoom / undo controls */
+.sidebar { flex: none; width: 230px; overflow-y: auto; padding: 12px 8px 64px; border-right: 1px solid var(--line); background: var(--bg); }
+.sidebar section + section { margin-top: 16px; }
+.sidebar h4 { margin: 0 0 6px 8px; font-size: 11px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sidebar .diagrams ul, .sidebar .projects { margin: 0; padding: 0; list-style: none; }
+.sidebar li { display: flex; gap: 4px; align-items: center; padding: 2px 4px 2px 8px; border-radius: 6px; }
+.sidebar li:hover { background: var(--card); }
+.sidebar li.now { background: var(--island-on); }
+.sidebar li a { flex: 1; min-width: 0; padding: 3px 0; color: var(--fg); text-decoration: none; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sidebar li.now a { color: var(--island-on-fg); font-weight: 600; }
+.sidebar .projects a { color: var(--muted); }
+.sidebar .projects a:hover { color: var(--fg); }
+.sidebar button.small { flex: none; padding: 1px 6px; border: 0; background: none; color: var(--muted); font-size: 11px; opacity: 0; }
+.sidebar li:hover button.small, .sidebar li:focus-within button.small { opacity: 1; }
+.sidebar button.small:hover { color: var(--fg); }
+.sidebar input { flex: 1; min-width: 0; font: inherit; font-size: 12px; padding: 4px 6px; border: 1px solid var(--line); border-radius: 6px; background: var(--card); color: var(--fg); }
+.sidebar .new { display: flex; gap: 6px; margin: 8px 4px 0 8px; }
+.sidebar .new button { flex: none; padding: 3px 8px; font-size: 12px; }
+.nav-toggle { position: absolute; left: 252px; bottom: 16px; z-index: 5; display: flex; align-items: center; justify-content: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 8px; background: var(--island); box-shadow: var(--island-shadow); color: var(--fg); font-size: 18px; line-height: 1; }
+.nav-toggle:hover { background: var(--island-hover); }
+.presenting .sidebar, .presenting .nav-toggle { display: none; }
