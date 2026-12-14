@@ -1,1 +1,7 @@
+# This repository's own canvas is a place to try the tool: keep every diagram and its data out of git.
+*
+!.gitignore
+# The lines the tool adds when they are missing (history.ts, export.ts, migrate.ts), so it never edits this file.
 history/
+exports/
+.backup-*/
