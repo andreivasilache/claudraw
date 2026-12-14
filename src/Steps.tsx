@@ -42,16 +42,15 @@ function StepRow({ n, step, names, drag, setDrag, onMove, onChange }: { n: numbe
   )
 }
 
-/** Presentations of this diagram: pick one, edit its steps ("+ Step" takes the current selection), play it. */
+/** Presentations of this diagram, in the sidebar: pick one, edit its steps ("+ Step" takes the current selection), play it. */
 export function Steps({ animations, setAnimations, selected, nameOf, onPresent, onPreview }: { animations: Animation[]; setAnimations: (a: Animation[]) => void; selected: string[]; nameOf: (id: string) => string | null; onPresent: (steps: Step[]) => void; onPreview: (steps: Step[] | null) => void }) {
-  const [open, setOpen] = useState(false)
   const [at, setAt] = useState(0)
   const [name, setName] = useState('')
   const i = Math.min(at, Math.max(0, animations.length - 1))
   const anim = animations[i] as Animation | undefined
   useEffect(() => setName(anim?.name ?? ''), [anim?.name])
-  // While the list is open, the canvas numbers the boxes of the chosen animation.
-  useEffect(() => onPreview(open && anim ? anim.steps : null), [open, anim, onPreview])
+  // While this panel is shown, the canvas numbers the boxes of the chosen animation.
+  useEffect(() => onPreview(anim ? anim.steps : null), [anim, onPreview])
   useEffect(() => () => onPreview(null), [onPreview])
 
   const save = (next: Animation[]) => {
@@ -86,33 +85,28 @@ export function Steps({ animations, setAnimations, selected, nameOf, onPresent, 
   }
   const canPlay = !!anim?.steps.length
   return (
-    <div className="history steps">
-      <button disabled={!canPlay} onClick={() => anim && onPresent(anim.steps)} title={canPlay ? `Present "${anim!.name}" (→ next, Esc exit)` : 'Add steps first'}>▶ Present{animations.length > 1 && anim ? `: ${anim.name}` : ''}</button>
-      <button onClick={() => setOpen((o) => !o)} title="Presentations and their steps">Animations{animations.length > 0 && <span className="tab-count">{animations.length}</span>} ▾</button>
-      {open && (
-        <div className="steps-pop">
-          <div className="anim-head">
-            {anim && (
-              <select value={i} onChange={(e) => setAt(Number(e.target.value))} title="Choose the presentation">
-                {animations.map((a, j) => <option key={a.name} value={j}>{a.name} ({a.steps.length})</option>)}
-              </select>
-            )}
-            <button onClick={create}>+ New</button>
-            {anim && <button className="link" onClick={() => { save(animations.filter((_, j) => j !== i)); setAt(0) }} title="Delete this animation">delete</button>}
-          </div>
-          {anim && <input className="anim-name" value={name} onChange={(e) => setName(e.target.value)} onBlur={rename} onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()} title="Rename" />}
-          {anim && (
-            <ol>
-              {anim.steps.map((s, k) => (
-                <StepRow key={`${anim.name}:${k}:${s.ids.join()}`} n={k} step={s} drag={drag} setDrag={setDrag} onMove={move} names={s.ids.map((id) => nameOf(id)).filter(Boolean).join(', ')} onChange={(op, c) => edit(k, op, c)} />
-              ))}
-            </ol>
-          )}
-          {!anim && <p className="hint">No animations yet. Create one, select boxes on the canvas and add them as steps. Each step appears on one click; boxes not in any step are always visible.</p>}
-          {anim && !anim.steps.length && <p className="hint">Select boxes on the canvas, then add them as a step.</p>}
-          {anim && <button disabled={!selected.length} onClick={() => patch({ steps: [...anim.steps, { ids: selected }] })}>+ Step from selection{selected.length ? ` (${selected.length})` : ''}</button>}
-        </div>
+    <div className="steps-pop inline">
+      <button className="present" disabled={!canPlay} onClick={() => anim && onPresent(anim.steps)} title={canPlay ? `Present "${anim!.name}" (→ next, Esc exit)` : 'Add steps first'}>▶ Present{animations.length > 1 && anim ? `: ${anim.name}` : ''}</button>
+      <div className="anim-head">
+        {anim && (
+          <select value={i} onChange={(e) => setAt(Number(e.target.value))} title="Choose the presentation">
+            {animations.map((a, j) => <option key={a.name} value={j}>{a.name} ({a.steps.length})</option>)}
+          </select>
+        )}
+        <button onClick={create}>+ New</button>
+        {anim && <button className="link" onClick={() => { save(animations.filter((_, j) => j !== i)); setAt(0) }} title="Delete this animation">delete</button>}
+      </div>
+      {anim && <input className="anim-name" value={name} onChange={(e) => setName(e.target.value)} onBlur={rename} onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()} title="Rename" />}
+      {anim && (
+        <ol>
+          {anim.steps.map((s, k) => (
+            <StepRow key={`${anim.name}:${k}:${s.ids.join()}`} n={k} step={s} drag={drag} setDrag={setDrag} onMove={move} names={s.ids.map((id) => nameOf(id)).filter(Boolean).join(', ')} onChange={(op, c) => edit(k, op, c)} />
+          ))}
+        </ol>
       )}
+      {!anim && <p className="hint">No animations yet. Create one, select boxes on the canvas and add them as steps. Each step appears on one click; boxes not in any step are always visible.</p>}
+      {anim && !anim.steps.length && <p className="hint">Select boxes on the canvas, then add them as a step.</p>}
+      {anim && <button disabled={!selected.length} onClick={() => patch({ steps: [...anim.steps, { ids: selected }] })}>+ Step from selection{selected.length ? ` (${selected.length})` : ''}</button>}
     </div>
   )
 }

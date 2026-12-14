@@ -1,12 +1,14 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { PROJECT_BASE } from './api.ts'
 import type { Diagram } from './api.ts'
 import { Diagrams } from './Diagrams.tsx'
 
 type Project = { id: string; name: string; exists?: boolean; hasCanvas?: boolean; locked?: unknown }
 
-/** Left sidebar: the other projects (one click opens them) and the open project's diagrams. */
-export function Sidebar({ diagrams, onChanged, flash }: { diagrams: Diagram[]; onChanged: () => void; flash: (t: string) => void }) {
+export type NavMode = 'diagrams' | 'animations'
+
+/** Left sidebar. Diagrams mode: the open project's diagrams and the other projects. Animations mode: only the presentation editor (`animations`), no switching. */
+export function Sidebar({ diagrams, onChanged, flash, mode, setMode, animations, animationCount }: { diagrams: Diagram[]; onChanged: () => void; flash: (t: string) => void; mode: NavMode; setMode: (m: NavMode) => void; animations: ReactNode; animationCount: number }) {
   const [projects, setProjects] = useState<Project[]>([])
   useEffect(() => {
     fetch('/api/projects').then((r) => r.json()).then((l: Project[]) => Array.isArray(l) && setProjects(l)).catch(() => {})
@@ -20,6 +22,16 @@ export function Sidebar({ diagrams, onChanged, flash }: { diagrams: Diagram[]; o
         <img src="/logo.svg" alt="" />
         <span>Claudraw</span>
       </a>
+      <nav className="nav-tabs" role="tablist">
+        <button role="tab" aria-selected={mode === 'diagrams'} className={mode === 'diagrams' ? 'on' : ''} onClick={() => setMode('diagrams')}>Diagrams</button>
+        <button role="tab" aria-selected={mode === 'animations'} className={mode === 'animations' ? 'on' : ''} onClick={() => setMode('animations')}>
+          Animations{animationCount > 0 && <span className="tab-count">{animationCount}</span>}
+        </button>
+      </nav>
+      {mode === 'animations' ? (
+        <section className="anim-mode">{animations}</section>
+      ) : (
+        <>
       <section>
         <h4>Project</h4>
         <div className="project-name">{current?.name ?? 'Project'}</div>
@@ -44,6 +56,8 @@ export function Sidebar({ diagrams, onChanged, flash }: { diagrams: Diagram[]; o
           </li>
         </ul>
       </section>
+        </>
+      )}
     </aside>
   )
 }

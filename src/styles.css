@@ -367,3 +367,19 @@ body.resizing-side iframe, body.resizing-side canvas { pointer-events: none; }
 .nav-toggle { position: absolute; left: 252px; bottom: 16px; z-index: 5; display: flex; align-items: center; justify-content: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 8px; background: var(--island); box-shadow: var(--island-shadow); color: var(--fg); font-size: 18px; line-height: 1; }
 .nav-toggle:hover { background: var(--island-hover); }
 .presenting .sidebar, .presenting .nav-toggle { display: none; }
+
+/* Sidebar modes: Diagrams (switching) or Animations (the presentation editor only) */
+.sidebar .nav-tabs { display: flex; gap: 2px; margin: 0 0 18px; padding: 3px; border-radius: 10px; background: var(--card); border: 1px solid var(--line); }
+.sidebar .nav-tabs button { flex: 1; display: flex; gap: 6px; align-items: center; justify-content: center; height: 30px; padding: 0 8px; border: 0; border-radius: 7px; background: none; color: var(--muted); font-size: 13px; }
+.sidebar .nav-tabs button:hover { color: var(--fg); }
+.sidebar .nav-tabs button.on { background: var(--bg); color: var(--fg); font-weight: 600; box-shadow: 0 1px 2px #0000001a, 0 0 0 1px var(--line); }
+.sidebar .anim-mode { margin: 0; padding: 0; border: 0; }
+.steps-pop.inline { position: static; width: auto; max-height: none; overflow: visible; padding: 0; gap: 10px; border: 0; background: none; box-shadow: none; }
+.steps-pop.inline button { height: 32px; padding: 0 12px; font-size: 13px; }
+.steps-pop.inline button.link { height: auto; padding: 0 4px; font-size: 12px; }
+.steps-pop.inline button.present { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); font-weight: 600; }
+.steps-pop.inline button.present:disabled { background: var(--card); border-color: var(--line); color: var(--muted); }
+.steps-pop.inline .anim-head select, .steps-pop.inline input { font-size: 13px; padding: 6px 8px; }
+.steps-pop.inline .hint { font-size: 12px; }
+.steps-pop.inline li span { font-size: 13px; }
+.steps-pop.inline li > b { width: 22px; height: 22px; border-radius: 11px; font-size: 11px; line-height: 22px; }

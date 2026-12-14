@@ -5,7 +5,7 @@ import type { BinaryFiles, ExcalidrawImperativeAPI } from '@excalidraw/excalidra
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { api, BASE, DIAGRAM, statusOf, useCanvasState, type Diff } from './api.ts'
 import { ExportMenu, type ExportFormat } from './ExportMenu.tsx'
-import { Sidebar } from './Sidebar.tsx'
+import { Sidebar, type NavMode } from './Sidebar.tsx'
 import { DiffOverlay } from './DiffOverlay.tsx'
 import { Context } from './Context.tsx'
 import { ContextMenu, type MenuItem } from './ContextMenu.tsx'
@@ -112,6 +112,7 @@ export function App() {
   const [view, setView] = useState<View>({ scrollX: 0, scrollY: 0, zoom: 1 })
   const [onlyQuestions, setOnlyQuestions] = useState(false)
   const [panelOpen, setPanelOpen] = useState(true)
+  const [navMode, setNavMode] = useState<NavMode>('diagrams')
   const [navOpen, setNavOpen] = useState(() => {
     try { return localStorage.getItem('canvas.nav') !== '0' } catch { return true }
   })
@@ -466,7 +467,17 @@ export function App() {
 
   return (
     <div className={`app${presenting ? ' presenting' : ''}`}>
-      {navOpen && <Sidebar diagrams={state.diagrams} onChanged={state.reloadDiagrams} flash={flash} />}
+      {navOpen && (
+        <Sidebar
+          diagrams={state.diagrams}
+          onChanged={state.reloadDiagrams}
+          flash={flash}
+          mode={navMode}
+          setMode={setNavMode}
+          animationCount={state.animations.length}
+          animations={<Steps animations={state.animations} setAnimations={state.setAnimations} selected={selection.map((x) => x.id)} nameOf={nameOf} onPresent={startPresent} onPreview={setPreview} />}
+        />
+      )}
       <div className="stage" ref={stageRef}>
         <Excalidraw
           excalidrawAPI={(a) => (apiRef.current = a)}
@@ -494,14 +505,13 @@ export function App() {
         </button>
         {toast && <div className="toast">{toast}</div>}
         {playing && apiRef.current && <Presenter xa={apiRef.current} steps={playing} onExit={stopPresent} />}
-        <div className="bar bar-center">
-          {hasQuestions && (
+        {hasQuestions && (
+          <div className="bar bar-center">
             <button className={onlyQuestions ? 'on' : ''} onClick={() => setOnlyQuestions((o) => !o)} title="Show only boxes with open questions">
               ? open questions
             </button>
-          )}
-          <Steps animations={state.animations} setAnimations={state.setAnimations} selected={selection.map((x) => x.id)} nameOf={nameOf} onPresent={startPresent} onPreview={setPreview} />
-        </div>
+          </div>
+        )}
       </div>
       <div className={`side${panelOpen ? '' : ' hidden'} tab-${tab}`} style={sideWidth ? { width: sideWidth } : undefined}>
         <div className="side-resize" onPointerDown={startResize} onDoubleClick={() => { setSideWidth(null); try { localStorage.removeItem('canvas.sideWidth') } catch { /* ignore */ } }} title="Drag to resize, double-click to reset" />
