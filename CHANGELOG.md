@@ -5,6 +5,22 @@ Versions follow [semver](https://semver.org). The data in a project's `.canvas/`
 release**; the tool upgrades older projects itself (keeping a backup) and refuses to write to a project written by a newer
 one.
 
+## Unreleased
+
+### Added
+- MCP tools for the Context tab: `set_context` (legend, arrow conventions, what stays uncoloured, style, about, rules; only
+  the fields given change), `add_legend_color` (one colour) and `suggest_legend` (the colours and arrow styles on the
+  canvas set against the legend, ending with a `set_context` call to fill in). `get_context` takes `json: true`.
+- Two legend fields in the Context tab: **Arrows** (`style.arrowLegend`, e.g. "solid = write, dashed = read") and **Left
+  uncoloured** (`style.uncoloured`). Older versions ignore them; no data migration.
+
+### Fixed
+- An edit of `context.json` or `rules.json` made while the server runs (an editor, a script) was overwritten by the copy in
+  memory without a word. The server now follows both files and takes the edit; what it cannot use (an unknown field, a
+  colour outside the palette, invalid JSON) is listed in the Context tab and by `get_context`. The open Context tab
+  reloads when the context changes.
+- Legend colours given as the hex of a palette colour, or a name in another case ("Blue"), are kept instead of dropped.
+
 ## 1.0.0
 
 First public release: installable with `npm i -g git+https://github.com/andreivasilache/claudraw.git#v1.0.0`.

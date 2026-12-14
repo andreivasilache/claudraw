@@ -20,7 +20,9 @@ side panel. One Node server (`server/index.ts`, port 8787) serves many projects;
 
 ## Ground rules
 
-1. Never edit `.canvas/*.excalidraw`, `notes.json` or `context.json` by hand; change diagrams through the MCP tools.
+1. Never edit `.canvas/*.excalidraw`, `notes.json` or `context.json` by hand; change diagrams through the MCP tools (the context
+   through `set_context` / `add_legend_color`). An outside edit of `context.json` is picked up by the running server, and
+   what it cannot use is listed in the Context tab and by `get_context`, not dropped silently.
 2. Never test on a user's diagram or on `main`. Call `list_diagrams` first and use a scratch diagram. `undo` restores a mistake.
 3. The server has no watch mode: restart `npm start` after a server change; reload the page.
 4. `npm run typecheck` and `npm test` after every change. UI change → `npm run build:ui` and commit `dist/`.
@@ -36,7 +38,9 @@ Diagram-type recommender (`plan_diagram`) and gate; "Use when / Not for" tool de
 layout and obstacle-aware arrow routing; types tree, sequence, cycle, quadrant, mindmap; 52-case eval set; 15 retrievable
 examples; screenshot rubric; `find_nodes`; `screenshot: true` on drawing tools; toolsets (`?toolsets=`) and `read_guide`;
 conflict detection (`baseRev`); `edit_nodes` and `transform_nodes`; `export_diagram` + Export menu; `replace` / `get_generated`
-/ `delete_generated`; `add_chart` (9 types) and `add_sticky_notes`; box `detail` / `inside`; data migrations and `canvas init`.
+/ `delete_generated`; `add_chart` (9 types) and `add_sticky_notes`; box `detail` / `inside`; data migrations and `canvas init`;
+`set_context` / `add_legend_color` / `suggest_legend`, arrow and uncoloured legend fields, and a watcher on `context.json` /
+`rules.json` (2026-12-14).
 
 ## Open work (most useful first)
 
@@ -47,7 +51,8 @@ conflict detection (`baseRev`); `edit_nodes` and `transform_nodes`; `export_diag
    inventing `userChoice` to pass the gate (now refused in the same run, up to 3 times), a date on a clock axis, unknown note
    kinds (now a plain note), the model never looking at the canvas before drawing.
 2. **Things implemented but not seen working in a real browser:** the Export menu's PNG/SVG downloads (the menu itself shows in the UI, `src/ExportMenu.tsx`), and
-   `screenshot: true` with a live page (the failure path is tested). Check both on a scratch diagram.
+   `screenshot: true` with a live page (the failure path is tested). (The Context tab's live reload and its issues banner
+   were seen working on 2026-12-14.) Check both on a scratch diagram.
 3. **Known small issues:** scatter points at the axis min/max sit on the plot edge (no padding); there is no `chart` kind in
    `recommend.ts` (`Layout` in `context.ts`); sticky colours look brown in the dark theme (export with `darkMode: false` for
    the real colours); undo/delete can leave a box's notes behind (orphans, hidden by `get_notes`); `recommend()` ranks "explain

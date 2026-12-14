@@ -158,9 +158,14 @@ three layers:
 - **How Claude works with you**: standing rules in plain words, shared by every diagram in the project ("keep replies short",
   "change only what I selected", "save every decision as a note"). They are advice to the agent, so how closely they are
   followed depends on the model.
-- **Diagram style**: a colour legend, look (sketchy or clean), corners, arrow type, font, spacing, text size, how much to
-  explain inside a box, and a word limit per box. The drawing engine applies these itself.
+- **Diagram style**: a colour legend (with what the arrows mean and what stays uncoloured), look (sketchy or clean), corners,
+  arrow type, font, spacing, text size, how much to explain inside a box, and a word limit per box. The drawing engine
+  applies these itself.
 - **About this diagram**: what it is for, who reads it, and the terms the boxes do not spell out.
+
+Claude can fill it in too: ask it for a legend for an existing diagram and it reads the colours in use (`suggest_legend`),
+proposes one, and saves it with `set_context`; the tab updates at once. Edit `.canvas/context.json` by hand only if you
+must: the running server takes the edit and lists in the tab anything it could not use.
 
 <table>
 <tr>
