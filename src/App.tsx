@@ -536,7 +536,8 @@ export function App() {
         {revertDiff ? <DiffOverlay diff={revertDiff} view={view} preview /> : diff && <DiffOverlay diff={diff} view={view} onClose={() => setDiffId(null)} />}
         {menu && boxes.has(menu.id) && <ContextMenu x={menu.x} y={menu.y} title={selection.length > 1 ? `${selection.length} boxes` : (nameOf(menu.id) ?? '')} items={menuItems(menu.id)} onClose={() => setMenu(null)} />}
         <button className="nav-toggle" onClick={toggleNav} title={navOpen ? 'Hide the sidebar' : 'Show the sidebar'} aria-expanded={navOpen}>
-          {navOpen ? '‹' : '›'}
+          <span>{navOpen ? '‹' : '›'}</span>
+          {navOpen ? 'Hide sidebar' : 'Show sidebar'}
         </button>
         {toast && <div className="toast">{toast}</div>}
         {playing && apiRef.current && <Presenter xa={apiRef.current} steps={playing} onExit={stopPresent} />}

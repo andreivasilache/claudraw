@@ -364,7 +364,9 @@ body.resizing-side iframe, body.resizing-side canvas { pointer-events: none; }
 .sidebar .add-row { display: flex; gap: 10px; align-items: center; width: 100%; margin-top: 4px; padding: 7px 8px; border: 0; border-radius: 8px; background: none; color: var(--muted); font-size: 14px; text-align: left; }
 .sidebar .add-row span { display: flex; align-items: center; justify-content: center; width: 14px; font-size: 18px; line-height: 1; }
 .sidebar .add-row:hover { background: var(--card); color: var(--fg); }
-.nav-toggle { position: absolute; left: 252px; bottom: 16px; z-index: 5; display: flex; align-items: center; justify-content: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 8px; background: var(--island); box-shadow: var(--island-shadow); color: var(--fg); font-size: 18px; line-height: 1; }
+/* Sits above Excalidraw's zoom / undo controls and matches their width (228px) and height (40px) */
+.nav-toggle { position: absolute; left: 16px; bottom: 65px; z-index: 5; display: flex; gap: 8px; align-items: center; justify-content: center; width: 228px; height: 40px; padding: 0; border: 0; border-radius: 8px; background: var(--island); box-shadow: var(--island-shadow); color: var(--fg); font-size: 13px; font-weight: 500; }
+.nav-toggle span { font-size: 20px; line-height: 1; }
 .nav-toggle:hover { background: var(--island-hover); }
 .presenting .sidebar, .presenting .nav-toggle { display: none; }
 
