@@ -314,6 +314,26 @@ The `canvas` MCP server only exists while `canvas` is running.
 A run lists only the projects it was started for or that were added to it since; the registry may hold more.
 `canvas --all` shows every project in the registry.
 
+## A readable copy of every diagram
+
+While canvas runs it keeps a copy of the project's diagrams in `docs/claudraw-diagrams/`, for anyone who does not have the
+canvas open: Claude Code in another session, a reviewer on GitHub, `grep`.
+
+- `<name>.md`: what is on the diagram, as text: boxes nested as drawn, the arrows between them, colours with their legend
+  meaning, notes. An agent understands a diagram from this file without reading the Excalidraw JSON.
+- `<name>.excalidraw.svg`: the picture, which GitHub shows. The scene is embedded in it, so excalidraw.com and the Excalidraw
+  VS Code extension open it again as an editable diagram.
+- `README.md`: what the files are, and one row per diagram.
+
+Everything there is generated from `.canvas/` and rewritten on each change; edit the diagram, not these files. The Markdown is
+updated whenever the server runs. The picture is drawn by an open canvas page, so a change made with the page closed leaves it
+older than the diagram until a page opens again; the diagram's `.md` says so meanwhile. `canvas check` exits 1 while the copy
+is behind (for a pre-commit hook or CI).
+
+The copy only replaces or deletes files it wrote itself (listed in `.canvas/mirror.json`): a file of yours with the same
+name is left alone and the diagram gets another name. In `.canvas/canvas.config.json`, `"mirror": "path/in/the/project"`
+moves the folder and `"mirror": false` turns it off.
+
 ## Commands
 
 | | |
@@ -321,6 +341,7 @@ A run lists only the projects it was started for or that were added to it since;
 | `canvas [projectDir] [--all] [--port N] [--prod]` | Start the server for `projectDir` (default: the current folder, which needs a `.canvas/`), or add it to the canvas already running on the port. `--all` shows every registered project. `--prod` serves the built UI from `dist/` instead of a Vite dev server. Default port 8787 (`CANVAS_PORT`). |
 | `canvas init [dir] [--port N]` | Prepare a project (see above). `--port` is what goes into `.mcp.json`; an existing port there is kept. |
 | `canvas init [dir] --update` | Rewrite only what is between the markers in `CLAUDE.md` and the canvas fields of `.mcp.json`. Does not touch `.canvas/`. |
+| `canvas check [dir]` | Exit 1 when the readable copy in `docs/claudraw-diagrams/` is behind `.canvas/` (a Markdown file out of date, a picture missing or older than its diagram). Reads only. |
 | `canvas --version` | The installed version. |
 
 A project is added only with `canvas <dir>`, `canvas init`, or the "Add project" form on the list page.

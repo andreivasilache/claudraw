@@ -13,6 +13,11 @@ one.
   canvas set against the legend, ending with a `set_context` call to fill in). `get_context` takes `json: true`.
 - Two legend fields in the Context tab: **Arrows** (`style.arrowLegend`, e.g. "solid = write, dashed = read") and **Left
   uncoloured** (`style.uncoloured`). Older versions ignore them; no data migration.
+- A readable copy of every diagram in `docs/claudraw-diagrams/`: per diagram a Markdown file (boxes nested as drawn, arrows,
+  colours with their meaning, notes) and an `.excalidraw.svg` with the scene embedded (GitHub shows it, Excalidraw opens it
+  again), plus a README index. Rewritten on every change; the picture is drawn by an open canvas page. It only replaces or
+  deletes its own files (`.canvas/mirror.json`); `"mirror"` in `.canvas/canvas.config.json` moves it or turns it off.
+  `canvas check` exits 1 while the copy is behind. New file `.canvas/mirror.json`, ignored by older versions; no migration.
 
 ### Fixed
 - An edit of `context.json` or `rules.json` made while the server runs (an editor, a script) was overwritten by the copy in

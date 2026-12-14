@@ -15,6 +15,7 @@ side panel. One Node server (`server/index.ts`, port 8787) serves many projects;
 | `server/recommend.ts` | `plan_diagram`: ranks diagram types for a text. `evals/` scores it (`npx tsx evals/run.ts`, `npx tsx evals/examples.ts`). |
 | `server/charts.ts`, `stickies.ts`, `export.ts`, `generated.ts` | `add_chart`, `add_sticky_notes`, `export_diagram`, the registry behind `replace` / `get_generated`. |
 | `server/llm.ts`, `terminal.ts` | Which agent runs in the panel; the pty behind the browser terminal. |
+| `server/mirror.ts`, `check.ts`, `changes.ts` | The readable copy in `docs/claudraw-diagrams/` (Markdown + `.excalidraw.svg`, drawn by `src/mirror.ts` in an open page), `canvas check`, the change hook the writers call. |
 | `server/migrate.ts`, `init.ts`, `version.ts` | Data-format migrations, `canvas init`, update check. |
 | `src/` | The React page (Excalidraw, notes, history, terminal, export menu). `dist/` is its committed build. |
 
@@ -40,7 +41,8 @@ examples; screenshot rubric; `find_nodes`; `screenshot: true` on drawing tools; 
 conflict detection (`baseRev`); `edit_nodes` and `transform_nodes`; `export_diagram` + Export menu; `replace` / `get_generated`
 / `delete_generated`; `add_chart` (9 types) and `add_sticky_notes`; box `detail` / `inside`; data migrations and `canvas init`;
 `set_context` / `add_legend_color` / `suggest_legend`, arrow and uncoloured legend fields, and a watcher on `context.json` /
-`rules.json` (2026-12-14).
+`rules.json` (2026-12-14); the readable copy in `docs/claudraw-diagrams/` and `canvas check` (2026-12-14, the SVG seen
+drawn by a headless Chrome page, not yet by a person in a real browser).
 
 ## Open work (most useful first)
 
@@ -61,7 +63,8 @@ conflict detection (`baseRev`); `edit_nodes` and `transform_nodes`; `export_diag
    a box's `detail` text can spill over the border when the box is short (Auth service in the architecture example); the flow
    auto-layout can put a decision at the top, out of order, when the chart has back-edges (the agent had to move boxes by hand).
 4. **Not tested:** Linux and Windows (only macOS was). `node-pty` is compiled on Linux (needs Python, make, a C++ compiler).
-5. **Ideas, not started:** a "Save as example" action in the page (only if evals show retrieval helps the model's choice);
+5. **Ideas, not started:** a skill for multi-step work on the readable copy (check a diagram against the code and propose
+   updates through the canvas tools; summarise the diagram changes of a PR) — only once such a workflow is wanted; a "Save as example" action in the page (only if evals show retrieval helps the model's choice);
    an end-to-end eval with `claude -p` against a test project (costs tokens); edit-by-find/replace on stored specs (`edits`);
    recommending vLLM `--enable-prefix-caching` in the docs for self-hosted OpenCode setups; publishing to npm (the name
    `claudraw` was free on 2026-11-19; add a `prepublishOnly` check is already in `package.json`).
