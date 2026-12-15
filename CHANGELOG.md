@@ -5,6 +5,18 @@ Versions follow [semver](https://semver.org). The data in a project's `.canvas/`
 release**; the tool upgrades older projects itself (keeping a backup) and refuses to write to a project written by a newer
 one.
 
+## 1.4.0 (2026-12-15)
+
+Same data format as 1.0.0 (v1): projects open in either version.
+
+### Changed
+- **New workspace** sets up the workspace in the chosen folder's `canvas/` subfolder (its `.canvas/`, `.mcp.json` and
+  `CLAUDE.md`), and **+ New project** in it puts projects there too, so a repo gets one new folder. The workspace is named
+  after the folder, not `canvas`. Workspaces made before keep their layout; nothing is moved.
+- `canvas` in a folder whose workspace is in `canvas/` serves it and its projects (the projects found below a folder now
+  bring their subprojects). **Add existing folder** with such a folder adds its `canvas/`. The list page's default location
+  for a new workspace is the folder next to it, not inside it.
+
 ## 1.3.0 (2026-12-15)
 
 Same data format as 1.0.0 (v1): projects open in either version.
