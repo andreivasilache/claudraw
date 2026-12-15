@@ -3,6 +3,7 @@
 // canvas init [dir] [--update] [--port N]   prepare a project (.canvas/, .mcp.json, CLAUDE.md)
 // canvas check [dir]   exit 1 when the readable copy of the diagrams (docs/claudraw-diagrams) is behind .canvas/
 // canvas upgrade [dir] [--to X.Y.Z] [--all] [--check] [--yes]   install the newest version, then refresh the projects' CLAUDE.md and .mcp.json
+// canvas stop [dir] [--port N]   stop the canvas running on the port (dir's .mcp.json port, or 8787)
 // canvas --version
 import { spawn } from 'node:child_process'
 import { readFileSync } from 'node:fs'
@@ -21,11 +22,12 @@ if (args.includes('--help') || args.includes('-h')) {
 canvas init [dir] [--update] [--port N]   prepare dir (default: .) for canvas; --update only refreshes CLAUDE.md and .mcp.json
 canvas check [dir]   exit 1 when the readable copy of the diagrams (docs/claudraw-diagrams) is behind .canvas/ (for a pre-commit hook or CI)
 canvas upgrade [dir] [--to X.Y.Z] [--all] [--check] [--yes]   install the newest version (or --to's) with npm, then run its canvas init --update in dir's projects (--all: every registered one); --check only says whether one is available
+canvas stop [dir] [--port N]   stop the canvas running on --port (default: the port in dir's .mcp.json, else 8787); the agent panel closes with it
 canvas --version`)
   process.exit(0)
 }
 
-const sub = ['init', 'check', 'upgrade'].includes(args[0]) ? args[0] : null
+const sub = ['init', 'check', 'upgrade', 'stop'].includes(args[0]) ? args[0] : null
 const entry = `${pkg}server/${sub ?? 'index'}.ts`
 const tsx = createRequire(import.meta.url).resolve('tsx/cli')
 const child = spawn(process.execPath, [tsx, entry, ...(sub ? args.slice(1) : args)], { stdio: 'inherit' })

@@ -72,3 +72,9 @@ export function versionInfo() {
   const tag = latestTag()
   return { version: VERSION, ...(tag && (compare(tag, VERSION) ?? 0) > 0 ? { latest: tag.replace(/^v/, '') } : {}) }
 }
+
+/** The version of the canvas running on this machine's port, or null when none answers there. */
+export async function runningVersion(port: number): Promise<string | null> {
+  const info = await fetch(`http://127.0.0.1:${port}/api/version`, { signal: AbortSignal.timeout(1500) }).then((r) => (r.ok ? r.json() : null)).catch(() => null)
+  return typeof info?.version === 'string' ? info.version : null
+}

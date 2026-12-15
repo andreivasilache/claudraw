@@ -81,6 +81,16 @@ export function mcpPort(root: string): number | undefined {
   }
 }
 
+/** A project's port: `--port` in args, else CANVAS_PORT, else the one in its .mcp.json, else 8787. NaN when the given one is
+ *  not a port (1 to 65535). */
+export function projectPort(args: string[], root: string): number {
+  const i = args.indexOf('--port')
+  const given = i >= 0 ? (args[i + 1] ?? '') : process.env.CANVAS_PORT || undefined
+  if (given === undefined) return mcpPort(root) ?? DEFAULT_PORT
+  const port = Number(given)
+  return Number.isInteger(port) && port > 0 && port < 65536 ? port : NaN
+}
+
 /** The project id in the canvas entry of an existing .mcp.json (`/p/<id>/mcp`). */
 export function mcpId(root: string): string | undefined {
   try {

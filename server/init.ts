@@ -4,7 +4,7 @@
 import { existsSync, statSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { addProject, listProjects, loadRegistry } from './config.ts'
-import { DEFAULT_PORT, mcpId, mcpPort, setupProject, writeConfig, type Step } from './setup.ts'
+import { mcpId, projectPort, setupProject, writeConfig, type Step } from './setup.ts'
 
 const args = process.argv.slice(2)
 const update = args.includes('--update')
@@ -21,9 +21,8 @@ if (unknown.length) fail(`unknown option ${unknown[0]} (usage: canvas init [dir]
 const root = resolve(positional[0] ?? '.')
 if (!existsSync(root) || !statSync(root).isDirectory()) fail(`not a folder: ${root}`)
 
-const portArg = iPort >= 0 ? Number(args[iPort + 1]) : process.env.CANVAS_PORT ? Number(process.env.CANVAS_PORT) : undefined
-if (portArg !== undefined && !(Number.isInteger(portArg) && portArg > 0 && portArg < 65536)) fail('--port needs a number between 1 and 65535')
-const port = portArg ?? mcpPort(root) ?? DEFAULT_PORT
+const port = projectPort(args, root)
+if (Number.isNaN(port)) fail('--port needs a number between 1 and 65535')
 
 const steps: Step[] = []
 let id: string | undefined

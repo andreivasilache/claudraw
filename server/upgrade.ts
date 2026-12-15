@@ -11,7 +11,7 @@ import { createInterface } from 'node:readline/promises'
 import { fileURLToPath } from 'node:url'
 import { PORT, classify, listProjects, loadRegistry } from './config.ts'
 import { mcpPort } from './setup.ts'
-import { REPO, VERSION, pickTarget, remoteTags } from './version.ts'
+import { REPO, VERSION, pickTarget, remoteTags, runningVersion } from './version.ts'
 
 const args = process.argv.slice(2)
 const iTo = args.indexOf('--to')
@@ -84,9 +84,9 @@ for (const root of roots) {
 const installed: string = JSON.parse(readFileSync(join(pkg, 'package.json'), 'utf8')).version
 const ports = new Set([PORT, ...roots.map((r) => mcpPort(r)).filter((p): p is number => !!p)])
 for (const port of ports) {
-  const info = await fetch(`http://127.0.0.1:${port}/api/version`, { signal: AbortSignal.timeout(1500) }).then((r) => (r.ok ? r.json() : null)).catch(() => null)
-  if (typeof info?.version === 'string' && info.version !== installed) {
-    console.log(`\nCanvas ${info.version} is still running on port ${port}. Restart it (Ctrl-C, then canvas) to use ${installed}; the agent panel closes with it.`)
+  const running = await runningVersion(port)
+  if (running && running !== installed) {
+    console.log(`\nCanvas ${running} is still running on port ${port}. Restart it (canvas stop, then canvas) to use ${installed}; the agent panel closes with it.`)
   }
 }
 if (failed) fail(`${failed} of ${roots.length} project${roots.length > 1 ? 's' : ''} could not be refreshed (see above)`)

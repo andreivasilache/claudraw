@@ -22,7 +22,7 @@ import { diffSince } from './diff.ts'
 import { exportDecisions } from './decisions.ts'
 import { getAnimations, setAnimations } from './animation.ts'
 import { llms, projectLlm, publicSettings, saveSettings } from './llm.ts'
-import { VERSION, versionInfo } from './version.ts'
+import { VERSION, runningVersion, versionInfo } from './version.ts'
 
 const PKG = fileURLToPath(new URL('..', import.meta.url))
 const MAX_BODY = 30_000_000
@@ -158,11 +158,11 @@ function serveDist(req: IncomingMessage, res: ServerResponse) {
 /** Another canvas already owns the port: hand it this run's projects (and workspace) instead of failing with EADDRINUSE. */
 async function attach() {
   const base = `http://127.0.0.1:${PORT}`
-  const info = await fetch(`${base}/api/version`, { signal: AbortSignal.timeout(1500) }).then((r) => (r.ok ? r.json() : null)).catch(() => null)
-  if (typeof info?.version !== 'string') return false
+  const running = await runningVersion(PORT)
+  if (!running) return false
   const { workspace, projects } = startPaths()
-  if (!projects.length) return console.log(`Canvas ${info.version} is already running  ${base}`), true
-  console.log(`Canvas ${info.version} is already running; added`)
+  if (!projects.length) return console.log(`Canvas ${running} is already running  ${base}`), true
+  console.log(`Canvas ${running} is already running; added`)
   const added = await Promise.all(projects.map(async (path) => {
     const r = await fetch(`${base}/api/projects/add`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ path, workspace }), signal: AbortSignal.timeout(5000) })
     return { path, r, e: await r.json().catch(() => ({})) }
@@ -276,6 +276,12 @@ const server = createServer(async (req, res) => {
     if (path.startsWith('/api/projects')) return await projectsApi(req, res, path)
     if (path === '/api/settings') return await settingsApi(req, res)
     if (path === '/api/version') return send(res, 200, versionInfo())
+    // `canvas stop`: answer first, then exit as Ctrl-C would.
+    if (path === '/api/stop') {
+      if (req.method !== 'POST') return send(res, 405, { error: 'POST only' })
+      res.on('finish', stop)
+      return send(res, 200, { ok: true })
+    }
     if (path.startsWith('/p/')) {
       const hit = projectOf(path)
       if (!hit) return send(res, 404, { error: 'unknown project or diagram' })
@@ -315,11 +321,11 @@ server.on('upgrade', (req, socket, head) => {
   if (hit?.rest === '/pty') return handleUpgrade(req, socket, head, hit.project)
   // anything else (Vite's own HMR socket) is not ours to answer
 })
-for (const sig of ['SIGINT', 'SIGTERM'] as const)
-  process.on(sig, () => {
-    killTerminal()
-    process.exit(0)
-  })
+function stop() {
+  killTerminal()
+  process.exit(0)
+}
+for (const sig of ['SIGINT', 'SIGTERM'] as const) process.on(sig, stop)
 
 server.on('error', (e: NodeJS.ErrnoException) => {
   if (e.code !== 'EADDRINUSE') throw e
