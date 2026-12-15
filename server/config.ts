@@ -247,14 +247,16 @@ function unlinkProject(dir: string) {
   if (list.includes(dir)) relist(root, list.filter((p) => p !== dir))
 }
 
-/** Folders whose projects this server was started for (`canvas` in a folder without `.canvas/`); the list page offers to
- *  create new projects there. */
+/** Where the list page's "New workspace" goes by default: the folder of workspaces this server was started for (`canvas`
+ *  in a folder without `.canvas/`), or the one holding the workspace it was started in. */
 const workspaces = new Set<string>()
 export const listWorkspaces = () => [...workspaces]
 export function addWorkspace(path: string) {
   let dir = expand(path.trim())
-  // A workspace kept in <folder>/canvas/: new workspaces go next to the folder, not inside it.
+  // A workspace is a project (its own .canvas/, or one in <folder>/canvas/): new workspaces go next to it, not inside it,
+  // where they would be its projects.
   if (basename(dir) === WORKSPACE_DIR && isProject(dir)) dir = dirname(dirname(dir))
+  else if (isProject(dir)) dir = dirname(dir)
   else if (isProject(join(dir, WORKSPACE_DIR))) dir = dirname(dir)
   if (isDir(dir)) workspaces.add(dir)
 }
