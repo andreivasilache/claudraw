@@ -181,3 +181,31 @@ test('New workspace sets up canvas/ in the folder; adding or starting in the fol
   for (const p of ['canvas', 'canvas/web']) assert.ok(paths.includes(join(other, p)), p)
   assert.ok((await get('/api/projects/workspaces')).workspaces.includes(scratch))
 })
+
+test('a project lists the projects made, added or set up in it; a removed one stays out after a restart', async () => {
+  const main = workspace('main', 'main/old')
+  writeFileSync(join(main, 'main/old/.mcp.json'), JSON.stringify({ mcpServers: { canvas: { type: 'http', url: `${base}/p/old/mcp` } } }))
+  const root = join(main, 'main')
+  const list = () => JSON.parse(readFileSync(join(root, '.canvas/projects.json'), 'utf8')).projects
+  // A project made before the list: its set-up subfolders are found, then written down with the first new one.
+  assert.deepEqual(classify(root).projects, [root, join(root, 'old')])
+  const made = await (await post('/api/projects/new', { path: join(root, 'api') })).json()
+  assert.deepEqual(list(), ['api', 'old'])
+  mkdirSync(join(root, 'docs'))
+  assert.equal((await post('/api/projects/add', { path: join(root, 'docs'), link: true })).status, 200)
+  mkdirSync(join(root, 'web'))
+  assert.equal(canvas(['init', join(root, 'web'), '--port', String(PORT)]).status, 0)
+  assert.deepEqual(list(), ['api', 'docs', 'old', 'web'])
+
+  assert.equal((await post('/api/projects/remove', { id: made.id })).status, 200)
+  assert.deepEqual(list(), ['docs', 'old', 'web'])
+  assert.ok(existsSync(join(root, 'api/.canvas')), 'the folder is not touched')
+  assert.deepEqual(classify(root).projects, [root, ...['docs', 'old', 'web'].map((p) => join(root, p))])
+})
+
+test('canvas start is canvas; a folder that does not exist is an error, not a crash', () => {
+  const r = canvas(['start', join(scratch, 'nowhere'), '--port', '1', '--prod'])
+  assert.equal(r.status, 1)
+  assert.match(r.stderr, /^Not a folder: .*nowhere\./)
+  assert.doesNotMatch(r.stderr, /at addProject/)
+})
