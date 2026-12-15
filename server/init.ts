@@ -35,7 +35,7 @@ try {
   } else {
     const done = setupProject(root, port, () => {
       const before = listProjects().find((p) => p.path === root)
-      const { id } = addProject(root)
+      const { id } = addProject(root, undefined, { link: true })
       return { id, step: { what: 'registry (~/.config/canvas/projects.json)', result: before ? 'unchanged' : 'created', note: `id ${id}` } }
     })
     id = done.id

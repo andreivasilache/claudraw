@@ -13,6 +13,7 @@ import { dirname, join, relative } from 'node:path'
 //   context.json         { version, ...the diagram's style and subject }
 //   rules.json           { version, rules }
 //   history/index.json   { version, entries: Entry[] }               (the saved scenes next to it are snapshots, never rewritten)
+//   projects.json        { version, projects: [relative path] }      (a project's own projects; kept by config.ts, not migrated)
 export const FORMAT = 1
 
 /** An empty drawing in the current format. */
@@ -114,7 +115,7 @@ export type Prepared = { locked?: string; migrated: { file: string; from: number
 export const newerMessage = (v: number) => `This project uses data format v${v}, but the installed claudraw only knows up to v${FORMAT}. Update claudraw (see the README) and restart it.`
 
 /** Writes `text` to `file` through a temp file in the same folder, so a crash never leaves it half-written. */
-function writeAtomic(file: string, text: string) {
+export function writeAtomic(file: string, text: string) {
   const tmp = `${file}.${process.pid}.tmp`
   writeFileSync(tmp, text)
   renameSync(tmp, file)

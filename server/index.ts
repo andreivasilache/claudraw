@@ -203,10 +203,11 @@ async function projectsApi(req: IncomingMessage, res: ServerResponse, path: stri
   }
   const b = await body(req).catch(() => null)
   if (!b) return send(res, 400, { error: 'bad json' })
+  // Add existing folder sends `link: true`; a `canvas` handing its projects over (attach) does not, like a fresh start.
   if (path === '/api/projects/add') {
     try {
       if (b.workspace) addWorkspace(str(b.workspace, 1000))
-      return send(res, 200, addProject(projectFolder(str(b.path, 1000)), str(b.name, 100)))
+      return send(res, 200, addProject(projectFolder(str(b.path, 1000)), str(b.name, 100), { link: b.link === true }))
     } catch (e: any) {
       return send(res, 400, { error: String(e?.message ?? e) })
     }
@@ -215,7 +216,7 @@ async function projectsApi(req: IncomingMessage, res: ServerResponse, path: stri
   if (path === '/api/projects/new') {
     try {
       const root = newProjectFolder(str(b.path, 1000), b.workspace === true)
-      setupProject(root, PORT, () => addProject(root, str(b.name, 100)))
+      setupProject(root, PORT, () => addProject(root, str(b.name, 100), { link: true }))
       return send(res, 200, addProject(root)) // known by now: the entry just made
     } catch (e: any) {
       return send(res, 400, { error: String(e?.message ?? e) })

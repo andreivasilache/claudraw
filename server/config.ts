@@ -1,7 +1,7 @@
 import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, statSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
-import { basename, dirname, join, resolve } from 'node:path'
-import { FORMAT, prepareProject, type Prepared } from './migrate.ts'
+import { basename, dirname, join, relative, resolve } from 'node:path'
+import { FORMAT, prepareProject, writeAtomic, type Prepared } from './migrate.ts'
 import { mcpId } from './setup.ts'
 import type { Project } from './project.ts'
 
@@ -68,9 +68,11 @@ function save() {
   renameSync(tmp, REGISTRY)
 }
 
-export function addProject(path: string, name?: string): Entry {
+/** `link`: also put it in the list of the project that holds its folder (New project, Add existing folder, `canvas init`). */
+export function addProject(path: string, name?: string, { link = false } = {}): Entry {
   const dir = expand(path.trim())
   if (!isDir(dir)) throw new Error(`Not a folder: ${dir}`)
+  if (link) linkProject(dir)
   const known = entries.find((e) => e.path === dir)
   if (known) return visible?.add(known.id), known
   const base = slug(name || defaultName(dir))
@@ -84,6 +86,8 @@ export function addProject(path: string, name?: string): Entry {
 }
 
 export function removeProject(id: string) {
+  const gone = entries.find((e) => e.id === id)
+  if (gone) unlinkProject(gone.path)
   entries = entries.filter((e) => e.id !== id)
   visible?.delete(id)
   for (const k of built.keys()) if (k.startsWith(`${id}/`)) built.delete(k)
@@ -194,6 +198,52 @@ export function findProjects(root: string): string[] {
   return out.sort()
 }
 
+/** `.canvas/projects.json` of a project: the projects in its subfolders, as `{ version, projects: [relative path] }`.
+ *  Kept by New project, Add existing folder, `canvas init` and Remove, so a removed project stays removed after a restart;
+ *  a project without one (made before it existed) has its subfolders searched instead. */
+const SUBS = 'projects.json'
+function listed(root: string): string[] | null {
+  try {
+    const raw = JSON.parse(readFileSync(join(root, '.canvas', SUBS), 'utf8'))
+    if (!Array.isArray(raw?.projects)) return null
+    const rel: string[] = raw.projects.filter((p: unknown): p is string => typeof p === 'string')
+    return rel.map((p) => resolve(root, p)).filter((p) => p.startsWith(root + '/') && isDir(p))
+  } catch {
+    return null // none yet, or unreadable: search
+  }
+}
+/** A project's subprojects: its list, else the subfolders set up with `canvas init` (see `classify`). */
+const subprojects = (root: string, list = listed(root)) => list ?? findProjects(root).filter((p) => mcpId(p))
+
+/** The project whose folder holds `dir` (the nearest, as deep as a workspace is searched): the one that lists it. */
+function holder(dir: string): string | null {
+  for (let i = 0, d = dirname(dir); i < WORKSPACE_DEPTH && d !== dirname(d); i++, d = dirname(d)) {
+    if (isProject(d)) return d
+  }
+  return null
+}
+
+function relist(root: string, list: string[]) {
+  const projects = [...new Set(list)].sort().map((p) => relative(root, p))
+  writeAtomic(join(root, '.canvas', SUBS), JSON.stringify({ version: FORMAT, projects }, null, 2) + '\n')
+}
+
+/** Adds a project to the list of the project that holds its folder, if one does. */
+function linkProject(dir: string) {
+  const root = holder(dir)
+  if (!root) return
+  const list = listed(root)
+  if (!list?.includes(dir)) relist(root, [...subprojects(root, list), dir])
+}
+
+/** Takes a project out of the list of the project that holds its folder; the folder is not touched. */
+function unlinkProject(dir: string) {
+  const root = holder(dir)
+  if (!root) return
+  const list = subprojects(root)
+  if (list.includes(dir)) relist(root, list.filter((p) => p !== dir))
+}
+
 /** Folders whose projects this server was started for (`canvas` in a folder without `.canvas/`); the list page offers to
  *  create new projects there. */
 const workspaces = new Set<string>()
@@ -213,12 +263,13 @@ export function projectFolder(path: string) {
 }
 
 /** What a folder holds for `canvas`: a project, a workspace (projects in its subfolders), or neither. A project can also be
- *  a workspace for its subprojects: subfolders set up with `canvas init` (a `.canvas/` and the canvas entry in `.mcp.json`).
- *  A bare `.canvas/` inside a project (a test fixture, a copy) is not one. The projects found below a folder bring their
- *  subprojects, so a folder whose workspace is in `canvas/` serves it and its projects. */
+ *  a workspace for its subprojects: the ones in its `.canvas/projects.json`, or without that list, subfolders set up with
+ *  `canvas init` (a `.canvas/` and the canvas entry in `.mcp.json`). A bare `.canvas/` inside a project (a test fixture, a
+ *  copy) is not one. The projects found below a folder bring their subprojects, so a folder whose workspace is in `canvas/`
+ *  serves it and its projects. */
 export function classify(dir: string): { workspace: string | null; projects: string[] } {
   if (isProject(dir)) {
-    const subs = findProjects(dir).filter((p) => mcpId(p))
+    const subs = subprojects(dir)
     return { workspace: subs.length ? dir : null, projects: [dir, ...subs] }
   }
   const found = findProjects(dir).flatMap((p) => classify(p).projects)

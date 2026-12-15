@@ -221,7 +221,7 @@ $('grid').addEventListener('click', async (e) => {
   if (cancel) return cancel.closest('form').remove(), (shown = ''), refresh()
   const b = e.target.closest('button[data-act="remove"]')
   if (!b) return
-  if (!confirm('Remove from the list? The folder is not touched.')) return
+  if (!confirm('Remove from the list and from its workspace? The folder is not touched.')) return
   $('msg').textContent = ''
   try { await post('/api/projects/remove', { id: b.closest('[data-id]').dataset.id }) } catch (err) { $('msg').textContent = err.message }
   refresh()
@@ -231,7 +231,7 @@ $('add').addEventListener('submit', async (e) => {
   e.preventDefault()
   $('msg').textContent = ''
   try {
-    await post('/api/projects/add', { path: $('path').value, name: $('name').value })
+    await post('/api/projects/add', { path: $('path').value, name: $('name').value, link: true })
     $('path').value = $('name').value = ''
   } catch (err) { $('msg').textContent = err.message }
   refresh()
