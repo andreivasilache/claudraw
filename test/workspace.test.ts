@@ -51,6 +51,15 @@ test('classify: a project with subprojects is also their workspace; a bare .canv
   assert.deepEqual(classify(join(app, 'api')), { workspace: null, projects: [join(app, 'api')] })
 })
 
+test('classify: a folder whose workspace is in canvas/ serves it and its projects; it is named after the folder', () => {
+  const root = workspace('store/canvas', 'store/canvas/orders', 'store/src/fixtures/v0')
+  writeFileSync(join(root, 'store/canvas/orders/.mcp.json'), JSON.stringify({ mcpServers: { canvas: { type: 'http', url: 'http://127.0.0.1:8787/p/orders/mcp' } } }))
+  const store = join(root, 'store')
+  assert.deepEqual(classify(store).projects, [join(store, 'canvas'), join(store, 'canvas/orders'), join(store, 'src/fixtures/v0')])
+  assert.equal(addProject(join(store, 'canvas')).name, 'store')
+  assert.equal(addProject(join(store, 'canvas/orders')).name, 'orders')
+})
+
 test('canvas check in a workspace checks every project and names the one that is behind', async () => {
   const root = workspace('ok', 'behind')
   const copy = async (dir: string) => {
@@ -137,4 +146,38 @@ test('canvas in a workspace serves its projects; another workspace joins; New pr
   assert.match((await (await post('/api/projects/new', { path: join(one, 'no', 'such') })).json()).error, /parent folder does not exist/)
   writeFileSync(join(one, 'file.txt'), 'x')
   assert.match((await (await post('/api/projects/new', { path: join(one, 'file.txt') })).json()).error, /Not a folder/)
+})
+
+test('New workspace sets up canvas/ in the folder; adding or starting in the folder finds it there', async () => {
+  const loc = join(scratch, 'new-ws')
+  mkdirSync(loc)
+  const res = await post('/api/projects/new', { path: join(loc, 'shop'), name: 'shop', workspace: true })
+  assert.equal(res.status, 200)
+  const made = await res.json()
+  const dir = join(loc, 'shop', 'canvas')
+  for (const f of ['.canvas/diagram.excalidraw', '.mcp.json', 'CLAUDE.md']) assert.ok(existsSync(join(dir, f)), f)
+  assert.ok(!existsSync(join(loc, 'shop', '.canvas')))
+  assert.equal(made.name, 'shop')
+  // "+ New project" in it: the workspace's folder is canvas/, so its projects go there too.
+  assert.equal((await post('/api/projects/new', { path: join(dir, 'api') })).status, 200)
+  const list = (await get('/api/projects')) as { name: string; path: string; workspace: string | null }[]
+  assert.equal(list.find((p) => p.path === join(dir, 'api'))?.workspace, made.id)
+
+  // Refused: a folder that already has its workspace, or is a project itself.
+  assert.match((await (await post('/api/projects/new', { path: join(loc, 'shop'), workspace: true })).json()).error, /already a canvas project/)
+  assert.match((await (await post('/api/projects/new', { path: join(dir, 'api'), workspace: true })).json()).error, /already a canvas project/)
+  assert.match((await (await post('/api/projects/new', { path: join(loc, 'no', 'such'), workspace: true })).json()).error, /parent folder does not exist/)
+
+  // "Add existing folder" with the folder adds its canvas/, not a new .canvas/ at its root.
+  const added = await (await post('/api/projects/add', { path: join(loc, 'shop') })).json()
+  assert.equal(added.id, made.id)
+
+  // canvas in the folder hands canvas/ and its projects to the running server; new workspaces default next to the folder.
+  const other = workspace('canvas', 'canvas/web')
+  writeFileSync(join(other, 'canvas/web/.mcp.json'), JSON.stringify({ mcpServers: { canvas: { type: 'http', url: `${base}/p/web/mcp` } } }))
+  const r = canvas(['--port', String(PORT)], other)
+  assert.equal(r.status, 0, r.stderr)
+  const paths = ((await get('/api/projects')) as { path: string }[]).map((p) => p.path)
+  for (const p of ['canvas', 'canvas/web']) assert.ok(paths.includes(join(other, p)), p)
+  assert.ok((await get('/api/projects/workspaces')).workspaces.includes(scratch))
 })
