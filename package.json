@@ -57,10 +57,10 @@
     "SECURITY.md"
   ],
   "scripts": {
-    "dev": "tsx watch server/index.ts",
+    "dev": "tsx watch server/index.ts --dev",
     "web": "vite",
     "build:ui": "vite build",
-    "start": "tsx server/index.ts",
+    "start": "tsx server/index.ts --dev",
     "typecheck": "tsc --noEmit",
     "test": "node --import tsx --test test/*.test.ts",
     "fonts": "node scripts/copy-fonts.mjs",

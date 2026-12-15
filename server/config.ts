@@ -5,7 +5,7 @@ import { FORMAT, prepareProject, writeAtomic, type Prepared } from './migrate.ts
 import { mcpId } from './setup.ts'
 import type { Project } from './project.ts'
 
-// canvas [projectDir] [--all] [--port N] [--prod]
+// canvas [projectDir] [--all] [--port N] [--dev]
 // One server (one port) for every project, but a run only shows the project it was started for (projectDir, or the current
 // folder) and the ones added to it afterwards; --all shows everything in the registry.
 const args = process.argv.slice(2)
@@ -20,7 +20,10 @@ for (let i = 0; i < args.length; i++) {
 }
 
 export const PORT = Number(flags.get('--port') ?? process.env.CANVAS_PORT ?? 8787)
-export const PROD = flags.has('--prod')
+/** The page from the built dist/, unless --dev (npm start, npm run dev) serves it through Vite. Vite's dev server marks its
+ *  dependency files immutable under a hash that does not change between installs, so a browser that once opened another
+ *  canvas on the same port loads stale ones and shows a blank page. --prod is still accepted (the default). */
+export const PROD = !flags.has('--dev')
 export const ALL = flags.has('--all')
 const LOCAL_HOSTS = [`127.0.0.1:${PORT}`, `localhost:${PORT}`]
 /** Only requests addressed to this local server (blocks DNS rebinding) and not from another web origin (blocks CSRF). */
