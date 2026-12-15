@@ -1,6 +1,6 @@
 {
   "name": "claudraw",
-  "version": "1.4.0",
+  "version": "1.4.1",
   "type": "module",
   "description": "Excalidraw canvas with Claude Code in a side panel, node notes and undo. Point it at any project.",
   "license": "MIT",
