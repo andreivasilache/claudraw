@@ -5,6 +5,18 @@ Versions follow [semver](https://semver.org). The data in a project's `.canvas/`
 release**; the tool upgrades older projects itself (keeping a backup) and refuses to write to a project written by a newer
 one.
 
+## Unreleased
+
+Same data format as 1.0.0 (v1): projects open in either version. An older version ignores the new `.canvas/projects.json`
+and searches the subfolders as before.
+
+### Fixed
+- A project's own projects are listed in its `.canvas/projects.json` (written by **+ New project**, **Add existing folder**
+  and `canvas init`). **Remove** takes a project out of that list, so it no longer comes back the next time `canvas` starts
+  in the project that holds it. A project without the list is searched as before until the first such change.
+- `canvas start` starts the canvas (it is `canvas`) instead of failing on a folder named `start`; `canvas <dir>` with a
+  folder that does not exist says so instead of crashing with a stack trace.
+
 ## 1.4.0 (2026-12-15)
 
 Same data format as 1.0.0 (v1): projects open in either version.

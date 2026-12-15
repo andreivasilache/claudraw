@@ -332,7 +332,9 @@ canvas                           # no .canvas/ here: serves every project below 
 A project can itself be a workspace, with diagrams of its own and projects in its subfolders: **+ New project** in its
 section on the list page (or `canvas init <subfolder>`) makes one, and `canvas` in it serves it and its projects. Inside a
 project only subfolders set up with `canvas init` count (a `.canvas/` and the canvas entry in `.mcp.json`), so a stray
-`.canvas/` such as a test fixture is not picked up.
+`.canvas/` such as a test fixture is not picked up. The project keeps its list in `.canvas/projects.json`: **+ New project**,
+**Add existing folder** and `canvas init` add to it, **Remove** takes the project out (its folder is not touched), and from
+then on that list is what `canvas` serves, so a removed project does not come back on the next start.
 
 The list page shows one section per workspace: its own diagrams, then its projects as cards. **New workspace** at the bottom
 takes a folder anywhere (a new one, or an existing repo) and sets up the workspace in its `canvas/` subfolder, so the folder
@@ -377,7 +379,7 @@ moves the folder and `"mirror": false` turns it off.
 
 | | |
 |---|---|
-| `canvas [projectDir] [--all] [--port N] [--prod]` | Start the server for `projectDir` (default: the current folder), or add it to the canvas already running on the port. A folder without `.canvas/` is a workspace: every project in its subfolders is served. `--all` shows every registered project. `--prod` serves the built UI from `dist/` instead of a Vite dev server. Default port 8787 (`CANVAS_PORT`). |
+| `canvas [start] [projectDir] [--all] [--port N] [--prod]` | Start the server for `projectDir` (default: the current folder), or add it to the canvas already running on the port; `canvas start` is the same. A folder without `.canvas/` is a workspace: every project in its subfolders is served. `--all` shows every registered project. `--prod` serves the built UI from `dist/` instead of a Vite dev server. Default port 8787 (`CANVAS_PORT`). |
 | `canvas init [dir] [--port N]` | Prepare a project (see above). `--port` is what goes into `.mcp.json`; an existing port there is kept. |
 | `canvas init [dir] --update` | Rewrite only what is between the markers in `CLAUDE.md` and the canvas fields of `.mcp.json`. Does not touch `.canvas/`. |
 | `canvas check [dir]` | Exit 1 when the readable copy in `docs/claudraw-diagrams/` is behind `.canvas/` (a Markdown file out of date, a picture missing or older than its diagram). Reads only. In a workspace, checks every project. |

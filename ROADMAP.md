@@ -47,7 +47,9 @@ them all, **New project** on the list page, `canvas check` over a workspace; 202
 seen in a real browser); `canvas upgrade` (2026-12-15, run end to end in a throwaway npm prefix against a local tagged
 repo: install, project refresh, major-version question, running-server notice; not yet against GitHub); `canvas stop`
 (2026-12-15, `POST /api/stop`, tested against a real server); new workspaces in `<folder>/canvas/` (2026-12-15, tested
-against a real server; the list page's form not yet seen in a real browser).
+against a real server; the list page's form not yet seen in a real browser); a project's own projects listed in its
+`.canvas/projects.json`, so Remove sticks across restarts, and `canvas start` as an alias (2026-12-15, tested against a real
+server; the list page not yet seen in a real browser).
 
 ## Open work (most useful first)
 
