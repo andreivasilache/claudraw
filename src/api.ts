@@ -14,9 +14,13 @@ import type { Entry } from '../server/history.ts'
 import type { Animation } from '../server/animation.ts'
 import type { Note, NoteKind, NoteStatus } from '../server/store.ts'
 
-/** The page lives at /p/<project id>/ (main diagram) or /p/<project id>/d/<diagram id>/; every call goes to that diagram's own API. */
-const URL_MATCH = /^(\/p\/[^/]+)(?:\/d\/([^/]+))?/.exec(location.pathname)
+/** The page lives at /w/<workspace>/ (a workspace's own diagrams), /w/<workspace>/p/<project>/ (a project in it) or the
+ *  plain /p/<project>/, each with /d/<diagram id>/ for a diagram other than the main one; every call goes to that diagram's
+ *  own API under the same prefix. */
+const URL_MATCH = /^(\/w\/[^/]+(?:\/p\/[^/]+)?|\/p\/[^/]+)(?:\/d\/([^/]+))?/.exec(location.pathname)
 export const PROJECT_BASE = URL_MATCH?.[1] ?? ''
+/** The open project's id: the last segment of the prefix. */
+export const PROJECT_ID = decodeURIComponent(PROJECT_BASE.split('/').pop() ?? '')
 export const DIAGRAM = URL_MATCH?.[2] ? decodeURIComponent(URL_MATCH[2]) : 'main'
 export const BASE = URL_MATCH?.[0] ?? ''
 /** The page of a diagram of this project. */
