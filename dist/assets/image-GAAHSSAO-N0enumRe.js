@@ -1,1 +1,0 @@
-export{G as decodePngMetadata,W as encodePngMetadata}from"./index-Deaszei1.js";
