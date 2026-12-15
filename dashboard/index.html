@@ -170,7 +170,7 @@ function card(p, parent) {
 
 /** A workspace: a project of this run with its own diagrams, and the projects in its subfolders below it. */
 function section(p, subs) {
-  return `<section class="proj" data-id="${esc(p.id)}" data-path="${esc(p.path)}" data-name="${esc(p.name)}">
+  return `<section class="proj" data-id="${esc(p.id)}" data-path="${esc(p.path)}" data-projects="${esc(p.projectsDir || p.path)}" data-name="${esc(p.name)}">
     <div class="proj-head">
       <div class="info">
         <h2>${p.exists ? '<span class="dot"></span>' : ''}${esc(p.name)} ${pill(p)}</h2>
@@ -257,9 +257,11 @@ document.querySelector('.tabs').addEventListener('click', (e) => {
   const t = e.target.closest('button[data-tab]')
   if (t) tab(t.dataset.tab)
 })
-/** "+ New project" in a workspace: a small form in its place. Stays on the page, so several can be added in a row. */
+/** "+ New project" in a workspace: a small form in its place. Stays on the page, so several can be added in a row. The
+ *  project goes in the workspace's canvas/ (`projectsDir`), shown from the workspace's folder name on. */
 function addForm(btn) {
-  const sec = btn.closest('[data-id]'), ws = sec.dataset.path, folder = ws.split('/').pop()
+  const sec = btn.closest('[data-id]'), ws = sec.dataset.projects, home = sec.dataset.path
+  const folder = ws.slice(home.lastIndexOf('/') + 1)
   const f = document.createElement('form')
   f.className = 'add-form'
   f.innerHTML = `<div class="title">New project <span>in ${esc(sec.dataset.name)}</span></div>

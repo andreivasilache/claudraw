@@ -103,11 +103,15 @@ const shown = () => entries.filter((e) => !visible || visible.has(e.id))
 const outermost = (list: Entry[], p: Entry) => list.filter((q) => p.path.startsWith(q.path + '/')).sort((a, b) => a.path.length - b.path.length)[0]
 /** A project's page at the URL that shows where it is: /w/<workspace>/p/<project>/, or /w/<project>/ for a workspace. */
 const pageUrl = (p: Entry, ws: Entry | undefined) => (ws ? `/w/${encodeURIComponent(ws.id)}/p/${encodeURIComponent(p.id)}/` : `/w/${encodeURIComponent(p.id)}/`)
+/** Where "+ New project" puts a workspace's projects: its canvas/ subfolder, or the workspace's folder when it is that
+ *  canvas/ (New workspace), so a folder set up with `canvas init` gets one new entry rather than one per project. */
+export const projectsDir = (root: string) => (basename(root) === WORKSPACE_DIR ? root : join(root, WORKSPACE_DIR))
+/** `projectsDir` is set for a workspace (`workspace` null). */
 export const listProjects = () => {
   const list = shown()
   return list.map((e) => {
     const ws = outermost(list, e)
-    return { ...e, workspace: ws?.id ?? null, url: pageUrl(e, ws), exists: existsSync(e.path), hasCanvas: isProject(e.path) }
+    return { ...e, workspace: ws?.id ?? null, url: pageUrl(e, ws), ...(ws ? {} : { projectsDir: projectsDir(e.path) }), exists: existsSync(e.path), hasCanvas: isProject(e.path) }
   })
 }
 
@@ -315,8 +319,8 @@ export function loadProjects() {
 }
 
 /** A new project folder for the list page's "New project" (or, with `workspace`, "New workspace": its `canvas/` subfolder):
- *  created when missing (the given folder's parent must exist), refused when it is already a canvas project. Returns the
- *  absolute path; the caller sets it up like `canvas init`. */
+ *  created when missing (the given folder's parent must exist, or be a project's `canvas/`, made with it), refused when it
+ *  is already a canvas project. Returns the absolute path; the caller sets it up like `canvas init`. */
 export function newProjectFolder(path: string, workspace = false): string {
   const given = path.trim()
   if (!given) throw new Error('Give the new project a folder.')
@@ -327,7 +331,9 @@ export function newProjectFolder(path: string, workspace = false): string {
     if (existsSync(d) && !isDir(d)) throw new Error(`Not a folder: ${d}`)
   }
   if (isDir(dir)) return dir
-  if (!existsSync(dirname(folder))) throw new Error(`The parent folder does not exist: ${dirname(folder)}`)
+  const parent = dirname(folder)
+  const inWorkspace = basename(parent) === WORKSPACE_DIR && isProject(dirname(parent))
+  if (!existsSync(parent) && !inWorkspace) throw new Error(`The parent folder does not exist: ${parent}`)
   mkdirSync(dir, { recursive: true })
   return dir
 }
