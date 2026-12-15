@@ -46,7 +46,8 @@ drawn by a headless Chrome page, not yet by a person in a real browser); workspa
 them all, **New project** on the list page, `canvas check` over a workspace; 2026-12-14, the list page's new form not yet
 seen in a real browser); `canvas upgrade` (2026-12-15, run end to end in a throwaway npm prefix against a local tagged
 repo: install, project refresh, major-version question, running-server notice; not yet against GitHub); `canvas stop`
-(2026-12-15, `POST /api/stop`, tested against a real server).
+(2026-12-15, `POST /api/stop`, tested against a real server); new workspaces in `<folder>/canvas/` (2026-12-15, tested
+against a real server; the list page's form not yet seen in a real browser).
 
 ## Open work (most useful first)
 

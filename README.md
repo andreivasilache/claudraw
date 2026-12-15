@@ -335,10 +335,23 @@ project only subfolders set up with `canvas init` count (a `.canvas/` and the ca
 `.canvas/` such as a test fixture is not picked up.
 
 The list page shows one section per workspace: its own diagrams, then its projects as cards. **New workspace** at the bottom
-creates a folder anywhere and sets it up like `canvas init`; the full path is shown before Create.
+takes a folder anywhere (a new one, or an existing repo) and sets up the workspace in its `canvas/` subfolder, so the folder
+itself gets one new entry; the full path is shown before Create:
+
+```
+shop/
+├── src/                 your code, untouched
+└── canvas/              the workspace: its diagrams (.canvas/, .mcp.json, CLAUDE.md)
+    ├── api/             a project made with + New project
+    └── billing/
+```
+
+`canvas` in `shop/` serves `canvas/` and its projects, and **Add existing folder** with `shop/` adds `canvas/`. The workspace
+is named after the folder (`shop`), not `canvas`. Workspaces made before this keep their layout.
 
 Start Claude Code from the panel or inside a project's folder: a `.mcp.json` at the workspace root can point at only one
-project, so a session started there has no canvas tools.
+project, so a session started there has no canvas tools. For a workspace in `canvas/`, that folder is where the agent works
+on the workspace's own diagrams.
 
 ## A readable copy of every diagram
 
