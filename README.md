@@ -314,6 +314,32 @@ The `canvas` MCP server only exists while `canvas` is running.
 A run lists only the projects it was started for or that were added to it since; the registry may hold more.
 `canvas --all` shows every project in the registry.
 
+### Several projects in one repo (a workspace)
+
+A notebook repo can hold several projects, each with its own diagrams, Context tab, notes, history, agent panel and readable
+copy. Make each project a subfolder and set it up once:
+
+```sh
+cd ~/notes                       # one git repo
+canvas init work/roadmap         # each project is a folder with its own .canvas/
+canvas init personal/reading
+canvas                           # no .canvas/ here: serves every project below (up to 3 levels deep)
+```
+
+`canvas` in a folder without `.canvas/` treats it as a workspace and serves each project in its subfolders (hidden folders,
+`node_modules` and a project's own subfolders are not searched). `canvas check` at the workspace root checks every project.
+
+A project can itself be a workspace, with diagrams of its own and projects in its subfolders: **+ New project** in its
+section on the list page (or `canvas init <subfolder>`) makes one, and `canvas` in it serves it and its projects. Inside a
+project only subfolders set up with `canvas init` count (a `.canvas/` and the canvas entry in `.mcp.json`), so a stray
+`.canvas/` such as a test fixture is not picked up.
+
+The list page shows one section per workspace: its own diagrams, then its projects as cards. **New workspace** at the bottom
+creates a folder anywhere and sets it up like `canvas init`; the full path is shown before Create.
+
+Start Claude Code from the panel or inside a project's folder: a `.mcp.json` at the workspace root can point at only one
+project, so a session started there has no canvas tools.
+
 ## A readable copy of every diagram
 
 While canvas runs it keeps a copy of the project's diagrams in `docs/claudraw-diagrams/`, for anyone who does not have the
@@ -338,13 +364,14 @@ moves the folder and `"mirror": false` turns it off.
 
 | | |
 |---|---|
-| `canvas [projectDir] [--all] [--port N] [--prod]` | Start the server for `projectDir` (default: the current folder, which needs a `.canvas/`), or add it to the canvas already running on the port. `--all` shows every registered project. `--prod` serves the built UI from `dist/` instead of a Vite dev server. Default port 8787 (`CANVAS_PORT`). |
+| `canvas [projectDir] [--all] [--port N] [--prod]` | Start the server for `projectDir` (default: the current folder), or add it to the canvas already running on the port. A folder without `.canvas/` is a workspace: every project in its subfolders is served. `--all` shows every registered project. `--prod` serves the built UI from `dist/` instead of a Vite dev server. Default port 8787 (`CANVAS_PORT`). |
 | `canvas init [dir] [--port N]` | Prepare a project (see above). `--port` is what goes into `.mcp.json`; an existing port there is kept. |
 | `canvas init [dir] --update` | Rewrite only what is between the markers in `CLAUDE.md` and the canvas fields of `.mcp.json`. Does not touch `.canvas/`. |
-| `canvas check [dir]` | Exit 1 when the readable copy in `docs/claudraw-diagrams/` is behind `.canvas/` (a Markdown file out of date, a picture missing or older than its diagram). Reads only. |
+| `canvas check [dir]` | Exit 1 when the readable copy in `docs/claudraw-diagrams/` is behind `.canvas/` (a Markdown file out of date, a picture missing or older than its diagram). Reads only. In a workspace, checks every project. |
 | `canvas --version` | The installed version. |
 
-A project is added only with `canvas <dir>`, `canvas init`, or the "Add project" form on the list page.
+A project is added only with `canvas <dir>`, `canvas` in a workspace, `canvas init`, or **+ New project**, **New workspace** and
+**Add existing folder** on the list page.
 
 ## Update
 

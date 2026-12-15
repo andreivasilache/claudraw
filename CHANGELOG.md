@@ -5,6 +5,23 @@ Versions follow [semver](https://semver.org). The data in a project's `.canvas/`
 release**; the tool upgrades older projects itself (keeping a backup) and refuses to write to a project written by a newer
 one.
 
+## Unreleased
+
+Same data format as 1.0.0 (v1): projects open in either version.
+
+### Added
+- Workspaces: several projects in one repo, each in its own subfolder with its own `.canvas/` (diagrams, context, notes,
+  history, agent panel, readable copy). `canvas` in a folder without `.canvas/` serves every project below it (up to 3
+  levels; hidden folders, `node_modules` and a project's own subfolders are skipped) instead of exiting. Handing the
+  folder to a canvas that is already running adds all of them.
+- A project can be a workspace for projects in its own subfolders. `canvas` in it serves them too (subfolders set up with
+  `canvas init`; a bare `.canvas/`, such as a test fixture, is left alone).
+- The list page is now **Workspaces**: one section per workspace, with its own diagrams and its projects as cards.
+  **+ New project** in a section creates a project in that workspace's folder and stays on the page; **New workspace**
+  creates a folder anywhere (the full path is shown before Create). Both set it up like `canvas init` (`.canvas/`,
+  `.mcp.json`, the `CLAUDE.md` section, the registry). A new look for the page.
+- `canvas check` at a workspace root checks every project and names the one that is behind.
+
 ## 1.1.0 (2026-12-14)
 
 Same data format as 1.0.0 (v1): projects open in either version.

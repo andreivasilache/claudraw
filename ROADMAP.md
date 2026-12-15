@@ -42,7 +42,9 @@ conflict detection (`baseRev`); `edit_nodes` and `transform_nodes`; `export_diag
 / `delete_generated`; `add_chart` (9 types) and `add_sticky_notes`; box `detail` / `inside`; data migrations and `canvas init`;
 `set_context` / `add_legend_color` / `suggest_legend`, arrow and uncoloured legend fields, and a watcher on `context.json` /
 `rules.json` (2026-12-14); the readable copy in `docs/claudraw-diagrams/` and `canvas check` (2026-12-14, the SVG seen
-drawn by a headless Chrome page, not yet by a person in a real browser).
+drawn by a headless Chrome page, not yet by a person in a real browser); workspaces (`canvas` in a folder of projects serves
+them all, **New project** on the list page, `canvas check` over a workspace; 2026-12-14, the list page's new form not yet
+seen in a real browser).
 
 ## Open work (most useful first)
 
@@ -63,12 +65,16 @@ drawn by a headless Chrome page, not yet by a person in a real browser).
    a box's `detail` text can spill over the border when the box is short (Auth service in the architecture example); the flow
    auto-layout can put a decision at the top, out of order, when the chart has back-edges (the agent had to move boxes by hand).
 4. **Not tested:** Linux and Windows (only macOS was). `node-pty` is compiled on Linux (needs Python, make, a C++ compiler).
-5. **Ideas, not started:** a skill for multi-step work on the readable copy (check a diagram against the code and propose
+5. **Workspaces, next steps:** rules ("How to work with me") shared by every project of a workspace (today each project has
+   its own `rules.json`); the registry is rewritten whole by whichever process saves last, so a `canvas init` run while the
+   server is up can be dropped from `projects.json` by the server's next save (the project is re-added the next time
+   `canvas` runs in the workspace).
+6. **Ideas, not started:** a skill for multi-step work on the readable copy (check a diagram against the code and propose
    updates through the canvas tools; summarise the diagram changes of a PR) — only once such a workflow is wanted; a "Save as example" action in the page (only if evals show retrieval helps the model's choice);
    an end-to-end eval with `claude -p` against a test project (costs tokens); edit-by-find/replace on stored specs (`edits`);
    recommending vLLM `--enable-prefix-caching` in the docs for self-hosted OpenCode setups; publishing to npm (the name
    `claudraw` was free on 2026-11-19; add a `prepublishOnly` check is already in `package.json`).
-6. **Repo housekeeping:** `THIRD_PARTY_NOTICES.md` lists the font **Xiaolai** as unverified: confirm its license or remove it
+7. **Repo housekeeping:** `THIRD_PARTY_NOTICES.md` lists the font **Xiaolai** as unverified: confirm its license or remove it
    from `public/fonts`. Add examples and fixtures that are not project-specific (planned).
 
 ## How to test
