@@ -5,6 +5,25 @@ Versions follow [semver](https://semver.org). The data in a project's `.canvas/`
 release**; the tool upgrades older projects itself (keeping a backup) and refuses to write to a project written by a newer
 one.
 
+## 1.4.2 (2026-12-15)
+
+Same data format as 1.0.0 (v1): projects open in either version.
+
+### Fixed
+- A diagram page opened straight from its link could stay blank. `canvas` served the page through Vite's dev server, which
+  lets the browser cache its dependency files for a year under a hash that is the same for every install; after another
+  canvas had run on the same port the browser loaded stale files that point at ones that no longer exist. `canvas` now
+  serves the built `dist/`; `--dev` (what `npm start` and `npm run dev` use) keeps the Vite dev server. `--prod` is still
+  accepted. If a page is blank with an older version, a hard reload (Cmd+Shift+R) clears it.
+- **New workspace** no longer defaults to the folder of the workspace canvas was started in when that workspace is a
+  project itself (set up with `canvas init`): the new workspace was made inside it and listed as one of its projects. The
+  default is now the folder next to it.
+
+### Changed
+- **+ New project** in a workspace set up at its folder's root (`canvas init`) makes the project in the folder's `canvas/`
+  subfolder (created with the first one), as workspaces made with **New workspace** already did, so the folder gets one new
+  entry. Projects made before stay where they are.
+
 ## 1.4.1 (2026-12-15)
 
 Same data format as 1.0.0 (v1): projects open in either version. An older version ignores the new `.canvas/projects.json`
