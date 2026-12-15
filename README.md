@@ -330,7 +330,9 @@ canvas                           # no .canvas/ here: serves every project below 
 `node_modules` and a project's own subfolders are not searched). `canvas check` at the workspace root checks every project.
 
 A project can itself be a workspace, with diagrams of its own and projects in its subfolders: **+ New project** in its
-section on the list page (or `canvas init <subfolder>`) makes one, and `canvas` in it serves it and its projects. Inside a
+section on the list page makes one in its `canvas/` subfolder (created with the first one, so the folder gets one new entry;
+projects already elsewhere stay where they are), `canvas init <subfolder>` makes one anywhere below it, and `canvas` in it
+serves it and its projects. Inside a
 project only subfolders set up with `canvas init` count (a `.canvas/` and the canvas entry in `.mcp.json`), so a stray
 `.canvas/` such as a test fixture is not picked up. The project keeps its list in `.canvas/projects.json`: **+ New project**,
 **Add existing folder** and `canvas init` add to it, **Remove** takes the project out (its folder is not touched), and from
@@ -349,7 +351,8 @@ shop/
 ```
 
 `canvas` in `shop/` serves `canvas/` and its projects, and **Add existing folder** with `shop/` adds `canvas/`. The workspace
-is named after the folder (`shop`), not `canvas`. Workspaces made before this keep their layout.
+is named after the folder (`shop`), not `canvas`. Workspaces made before this keep their layout. The default location for
+a new workspace is next to the one canvas was started in, never inside it (where it would be one of its projects).
 
 Start Claude Code from the panel or inside a project's folder: a `.mcp.json` at the workspace root can point at only one
 project, so a session started there has no canvas tools. For a workspace in `canvas/`, that folder is where the agent works
@@ -379,7 +382,7 @@ moves the folder and `"mirror": false` turns it off.
 
 | | |
 |---|---|
-| `canvas [start] [projectDir] [--all] [--port N] [--prod]` | Start the server for `projectDir` (default: the current folder), or add it to the canvas already running on the port; `canvas start` is the same. A folder without `.canvas/` is a workspace: every project in its subfolders is served. `--all` shows every registered project. `--prod` serves the built UI from `dist/` instead of a Vite dev server. Default port 8787 (`CANVAS_PORT`). |
+| `canvas [start] [projectDir] [--all] [--port N] [--dev]` | Start the server for `projectDir` (default: the current folder), or add it to the canvas already running on the port; `canvas start` is the same. A folder without `.canvas/` is a workspace: every project in its subfolders is served. `--all` shows every registered project. The page is the built UI in `dist/`; `--dev` serves it through a Vite dev server instead (for working on claudraw). Default port 8787 (`CANVAS_PORT`). |
 | `canvas init [dir] [--port N]` | Prepare a project (see above). `--port` is what goes into `.mcp.json`; an existing port there is kept. |
 | `canvas init [dir] --update` | Rewrite only what is between the markers in `CLAUDE.md` and the canvas fields of `.mcp.json`. Does not touch `.canvas/`. |
 | `canvas check [dir]` | Exit 1 when the readable copy in `docs/claudraw-diagrams/` is behind `.canvas/` (a Markdown file out of date, a picture missing or older than its diagram). Reads only. In a workspace, checks every project. |

@@ -49,7 +49,10 @@ repo: install, project refresh, major-version question, running-server notice; n
 (2026-12-15, `POST /api/stop`, tested against a real server); new workspaces in `<folder>/canvas/` (2026-12-15, tested
 against a real server; the list page's form not yet seen in a real browser); a project's own projects listed in its
 `.canvas/projects.json`, so Remove sticks across restarts, and `canvas start` as an alias (2026-12-15, tested against a real
-server; the list page not yet seen in a real browser).
+server; the list page not yet seen in a real browser); `canvas` serves the built `dist/` by default, `--dev` (npm start)
+serves Vite, whose immutable-cached dependency files went stale between installs on the same port and gave a blank page; New
+workspace's default location next to a workspace that is a project itself, and + New project in a root-level workspace's
+`canvas/` (2026-12-15, the blank page reproduced and the fix, both forms and the new project's page seen in Chrome).
 
 ## Open work (most useful first)
 
