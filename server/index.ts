@@ -2,7 +2,7 @@ import { createReadStream, existsSync, readFileSync, statSync } from 'node:fs'
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http'
 import { extname, join, normalize } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { MAIN, PORT, PROD, addProject, addWorkspace, getProject, workspaceOf, hiddenProjects, isLocalRequest, listProjects, listWorkspaces, loadProjects, newProjectFolder, removeProject, startPaths } from './config.ts'
+import { MAIN, PORT, PROD, addProject, addWorkspace, getProject, workspaceOf, hiddenProjects, isLocalRequest, listProjects, listWorkspaces, loadProjects, newProjectFolder, projectFolder, removeProject, startPaths } from './config.ts'
 import { setupProject } from './setup.ts'
 import { activeId, createDiagram, deleteDiagram, listDiagrams, renameDiagram, setActive, target } from './diagrams.ts'
 import { cur, runIn, type Project } from './project.ts'
@@ -206,15 +206,15 @@ async function projectsApi(req: IncomingMessage, res: ServerResponse, path: stri
   if (path === '/api/projects/add') {
     try {
       if (b.workspace) addWorkspace(str(b.workspace, 1000))
-      return send(res, 200, addProject(str(b.path, 1000), str(b.name, 100)))
+      return send(res, 200, addProject(projectFolder(str(b.path, 1000)), str(b.name, 100)))
     } catch (e: any) {
       return send(res, 400, { error: String(e?.message ?? e) })
     }
   }
-  // What `canvas init` does, for a new folder (usually in a workspace).
+  // What `canvas init` does, for a new folder (usually in a workspace); `workspace: true` sets it up in the folder's canvas/.
   if (path === '/api/projects/new') {
     try {
-      const root = newProjectFolder(str(b.path, 1000))
+      const root = newProjectFolder(str(b.path, 1000), b.workspace === true)
       setupProject(root, PORT, () => addProject(root, str(b.name, 100)))
       return send(res, 200, addProject(root)) // known by now: the entry just made
     } catch (e: any) {

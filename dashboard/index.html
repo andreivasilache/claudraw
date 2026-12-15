@@ -123,7 +123,7 @@
       <input id="name" class="name" placeholder="Name (optional)" autocomplete="off">
       <button class="primary">Add</button>
     </form>
-    <p class="hint" data-for="new"><span id="newWhere">Pick a location and a folder name.</span> Set up like <code>canvas init</code>: <code>.canvas/</code>, <code>.mcp.json</code>, <code>CLAUDE.md</code>.</p>
+    <p class="hint" data-for="new"><span id="newWhere">Pick a location and a folder name.</span> Its diagrams and projects go in the folder's <code>canvas/</code>, set up like <code>canvas init</code>: <code>.canvas/</code>, <code>.mcp.json</code>, <code>CLAUDE.md</code>.</p>
     <p class="hint" data-for="add" hidden>Adds a folder to this list. Nothing in it changes until you open it.</p>
     <div id="msg" class="msg"></div>
   </section>
@@ -242,7 +242,7 @@ $('new').addEventListener('submit', async (e) => {
   $('msg').textContent = ''
   try {
     const name = $('newName').value.trim()
-    const p = await post('/api/projects/new', { path: newPath(), name })
+    const p = await post('/api/projects/new', { path: newPath(), name, workspace: true })
     location.href = `/p/${encodeURIComponent(p.id)}/` // the page then shows the URL with its workspace
   } catch (err) { $('msg').textContent = err.message }
 })
@@ -283,12 +283,13 @@ function addForm(btn) {
   input.focus()
 }
 
-// Where "New workspace" goes: Location + Folder name, shown in full before Create. The location starts as the workspace this
-// canvas was started in, else the folder that holds the first project in the list.
+// Where "New workspace" goes: Location + Folder name (the workspace itself is set up in its canvas/), shown in full before
+// Create. The location starts as the folder this canvas was started in, else the one that holds the first project's
+// workspace folder (~/work for ~/work/shop/canvas).
 const newPath = () => `${$('newDir').value.trim().replace(/\/+$/, '')}/${$('newName').value.trim()}`
 function showWhere() {
   const dir = $('newDir').value.trim(), name = $('newName').value.trim()
-  $('newWhere').innerHTML = dir && name ? `Creates <b>${esc(newPath())}</b>.` : dir ? `Creates a new folder in <b>${esc(dir)}</b>.` : 'Pick a location and a folder name.'
+  $('newWhere').innerHTML = dir && name ? `Creates <b>${esc(newPath())}/canvas</b>.` : dir ? `Creates a new folder in <b>${esc(dir)}</b>.` : 'Pick a location and a folder name.'
 }
 $('newDir').addEventListener('input', showWhere)
 $('newName').addEventListener('input', showWhere)
@@ -296,7 +297,7 @@ $('newName').addEventListener('input', showWhere)
 async function defaultLocation(list) {
   try {
     const { workspaces: ws } = await (await fetch('/api/projects/workspaces')).json()
-    const dir = ws?.[0] ?? list?.[0]?.path.replace(/\/[^/]+\/?$/, '')
+    const dir = ws?.[0] ?? list?.[0]?.path.replace(/\/[^/]+(\/canvas)?\/?$/, '')
     if (dir && !$('newDir').value) $('newDir').value = dir
     showWhere()
   } catch { /* server gone */ }

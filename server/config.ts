@@ -35,6 +35,8 @@ export type Entry = { id: string; name: string; path: string }
 const REGISTRY = process.env.CANVAS_PROJECTS ?? join(homedir(), '.config', 'canvas', 'projects.json')
 const expand = (p: string) => resolve(p.startsWith('~') ? join(homedir(), p.slice(1)) : p)
 const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'project'
+/** A project's name when none is given: its folder's, or for a workspace kept in `<folder>/canvas/`, that folder's. */
+const defaultName = (dir: string) => basename(basename(dir) === WORKSPACE_DIR ? dirname(dir) : dir)
 
 let entries: Entry[] = []
 /** The ids this run shows; null shows the whole registry (--all). */
@@ -71,10 +73,10 @@ export function addProject(path: string, name?: string): Entry {
   if (!isDir(dir)) throw new Error(`Not a folder: ${dir}`)
   const known = entries.find((e) => e.path === dir)
   if (known) return visible?.add(known.id), known
-  const base = slug(name || basename(dir))
+  const base = slug(name || defaultName(dir))
   let id = base
   for (let n = 2; entries.some((e) => e.id === id); n++) id = `${base}-${n}`
-  const entry = { id, name: name?.trim() || basename(dir), path: dir }
+  const entry = { id, name: name?.trim() || defaultName(dir), path: dir }
   entries.push(entry)
   visible?.add(id)
   save()
@@ -152,13 +154,16 @@ export const forgetDiagram = (id: string, diagramId: string) => built.delete(`${
 export function loadRegistry() {
   try {
     const raw = JSON.parse(readFileSync(REGISTRY, 'utf8'))
-    entries = (Array.isArray(raw) ? raw : []).filter((e) => typeof e?.id === 'string' && typeof e?.path === 'string').map((e) => ({ id: e.id, name: e.name ?? basename(e.path), path: e.path }))
+    entries = (Array.isArray(raw) ? raw : []).filter((e) => typeof e?.id === 'string' && typeof e?.path === 'string').map((e) => ({ id: e.id, name: e.name ?? defaultName(e.path), path: e.path }))
   } catch {
     entries = []
   }
 }
 
 // ---------------------------------------------------------------- workspaces
+/** The subfolder a new workspace is set up in: `<folder>/canvas/` holds the workspace's own diagrams (its `.canvas/`,
+ *  `.mcp.json`, `CLAUDE.md`) and its projects, so the folder itself (a code repo) gets one new entry. */
+export const WORKSPACE_DIR = 'canvas'
 /** How deep below a workspace folder its projects are looked for (notes/work/proj-a is 2). */
 const WORKSPACE_DEPTH = 3
 const SKIP = new Set(['node_modules'])
@@ -194,19 +199,29 @@ export function findProjects(root: string): string[] {
 const workspaces = new Set<string>()
 export const listWorkspaces = () => [...workspaces]
 export function addWorkspace(path: string) {
-  const dir = expand(path.trim())
+  let dir = expand(path.trim())
+  // A workspace kept in <folder>/canvas/: new workspaces go next to the folder, not inside it.
+  if (basename(dir) === WORKSPACE_DIR && isProject(dir)) dir = dirname(dirname(dir))
+  else if (isProject(join(dir, WORKSPACE_DIR))) dir = dirname(dir)
   if (isDir(dir)) workspaces.add(dir)
+}
+
+/** The folder to add for `path`: its `canvas/` when that holds the workspace and the folder itself is not a project. */
+export function projectFolder(path: string) {
+  const dir = expand(path.trim())
+  return !isProject(dir) && isProject(join(dir, WORKSPACE_DIR)) ? join(dir, WORKSPACE_DIR) : dir
 }
 
 /** What a folder holds for `canvas`: a project, a workspace (projects in its subfolders), or neither. A project can also be
  *  a workspace for its subprojects: subfolders set up with `canvas init` (a `.canvas/` and the canvas entry in `.mcp.json`).
- *  A bare `.canvas/` inside a project (a test fixture, a copy) is not one. */
+ *  A bare `.canvas/` inside a project (a test fixture, a copy) is not one. The projects found below a folder bring their
+ *  subprojects, so a folder whose workspace is in `canvas/` serves it and its projects. */
 export function classify(dir: string): { workspace: string | null; projects: string[] } {
   if (isProject(dir)) {
     const subs = findProjects(dir).filter((p) => mcpId(p))
     return { workspace: subs.length ? dir : null, projects: [dir, ...subs] }
   }
-  const found = findProjects(dir)
+  const found = findProjects(dir).flatMap((p) => classify(p).projects)
   return { workspace: found.length ? dir : null, projects: found }
 }
 
@@ -239,17 +254,21 @@ export function loadProjects() {
   for (const p of projects) addProject(p)
 }
 
-/** A new project folder for the list page's "New project": created when missing (its parent must exist), refused when it is
- *  already a canvas project. Returns the absolute path; the caller sets it up like `canvas init`. */
-export function newProjectFolder(path: string): string {
+/** A new project folder for the list page's "New project" (or, with `workspace`, "New workspace": its `canvas/` subfolder):
+ *  created when missing (the given folder's parent must exist), refused when it is already a canvas project. Returns the
+ *  absolute path; the caller sets it up like `canvas init`. */
+export function newProjectFolder(path: string, workspace = false): string {
   const given = path.trim()
   if (!given) throw new Error('Give the new project a folder.')
-  const dir = expand(given)
-  if (isProject(dir)) throw new Error(`${dir} is already a canvas project: use "Add existing folder" instead.`)
+  const folder = expand(given)
+  const dir = workspace ? join(folder, WORKSPACE_DIR) : folder
+  for (const d of new Set([folder, dir])) {
+    if (isProject(d)) throw new Error(`${d} is already a canvas project: use "Add existing folder" instead.`)
+    if (existsSync(d) && !isDir(d)) throw new Error(`Not a folder: ${d}`)
+  }
   if (isDir(dir)) return dir
-  if (existsSync(dir)) throw new Error(`Not a folder: ${dir}`)
-  if (!existsSync(dirname(dir))) throw new Error(`The parent folder does not exist: ${dirname(dir)}`)
-  mkdirSync(dir)
+  if (!existsSync(dirname(folder))) throw new Error(`The parent folder does not exist: ${dirname(folder)}`)
+  mkdirSync(dir, { recursive: true })
   return dir
 }
 
