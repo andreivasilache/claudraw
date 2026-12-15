@@ -6,7 +6,8 @@ const pkg = JSON.parse(readFileSync(fileURLToPath(new URL('../package.json', imp
 /** The installed version, from package.json. */
 export const VERSION: string = pkg.version
 
-const REPO: string = process.env.CANVAS_UPDATE_REPO ?? 'https://github.com/andreivasilache/claudraw.git'
+/** Where versions come from: the tags of this git repo (`CANVAS_UPDATE_REPO` points elsewhere, for tests). */
+export const REPO: string = process.env.CANVAS_UPDATE_REPO ?? 'https://github.com/andreivasilache/claudraw.git'
 const TTL = 6 * 60 * 60 * 1000
 
 const parse = (v: string) => /^v?(\d+)\.(\d+)\.(\d+)$/.exec(v.trim())?.slice(1).map(Number)
@@ -19,10 +20,34 @@ export function compare(a: string, b: string): number | null {
   return x[0] - y[0] || x[1] - y[1] || x[2] - y[2]
 }
 
+/** The version tag names in `git ls-remote --tags --refs` output. */
+const versionTags = (lsRemote: string) => lsRemote.split('\n').map((l) => /refs\/tags\/(\S+)$/.exec(l.trim())?.[1]).filter((t): t is string => !!t && !!parse(t))
+
 /** The newest version among the tag names of `git ls-remote --tags --refs` output. */
 export function newestTag(lsRemote: string): string | null {
-  const tags = lsRemote.split('\n').map((l) => /refs\/tags\/(\S+)$/.exec(l.trim())?.[1]).filter((t): t is string => !!t && !!parse(t))
-  return tags.sort((a, b) => compare(b, a)!)[0] ?? null
+  return versionTags(lsRemote).sort((a, b) => compare(b, a)!)[0] ?? null
+}
+
+/** The `git ls-remote --tags --refs` output of the repo; no prompts, rejects on any git error or after `timeout` ms. */
+export function remoteTags(timeout = 4000): Promise<string> {
+  return new Promise((ok, fail) => {
+    execFile('git', ['ls-remote', '--tags', '--refs', REPO], { timeout, env: { ...process.env, GIT_TERMINAL_PROMPT: '0' } }, (err, out) => (err ? fail(err) : ok(out)))
+  })
+}
+
+export type Target = { tag: string; change: 'same' | 'newer' | 'older'; major: boolean } | { error: string }
+
+/** What `canvas upgrade` installs: the tag `to` (with or without the v) when given and in the repo, else the newest one.
+ *  `major` when the first number changes, so the user is asked first (the data format may change with it). */
+export function pickTarget(current: string, lsRemote: string, to?: string): Target {
+  let tag: string | null
+  if (to) {
+    if (!parse(to)) return { error: `${to} is not a version (use X.Y.Z or vX.Y.Z)` }
+    tag = versionTags(lsRemote).find((t) => compare(t, to) === 0) ?? null
+    if (!tag) return { error: `there is no tag ${to} in ${REPO}` }
+  } else if (!(tag = newestTag(lsRemote))) return { error: `no version tags in ${REPO}` }
+  const c = compare(tag, current) ?? 1
+  return { tag, change: c > 0 ? 'newer' : c < 0 ? 'older' : 'same', major: parse(tag)![0] !== parse(current)?.[0] }
 }
 
 let latest: { at: number; tag: string | null } | null = null
@@ -34,9 +59,9 @@ export function latestTag(): string | null {
   if (process.env.CANVAS_NO_UPDATE_CHECK) return null
   if (!asking && (!latest || Date.now() - latest.at > TTL)) {
     asking = true
-    execFile('git', ['ls-remote', '--tags', '--refs', REPO], { timeout: 4000, env: { ...process.env, GIT_TERMINAL_PROMPT: '0' } }, (err, out) => {
+    remoteTags().then(newestTag, () => null).then((tag) => {
       asking = false
-      latest = { at: Date.now(), tag: err ? null : newestTag(out) }
+      latest = { at: Date.now(), tag }
     })
   }
   return latest?.tag ?? null

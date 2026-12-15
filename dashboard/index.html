@@ -305,7 +305,7 @@ async function defaultLocation(list) {
 async function version() {
   try {
     const v = await (await fetch('/api/version')).json()
-    $('ver').innerHTML = `claudraw v${esc(v.version)}${v.latest ? ` · <b>v${esc(v.latest)} is available</b> (npm i -g git+https://github.com/andreivasilache/claudraw.git#v${esc(v.latest)})` : ''}`
+    $('ver').innerHTML = `claudraw v${esc(v.version)}${v.latest ? ` · <b>v${esc(v.latest)} is available</b> (canvas upgrade)` : ''}`
   } catch { /* server gone */ }
 }
 
