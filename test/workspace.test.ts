@@ -105,9 +105,13 @@ const post = (path: string, body: object) => fetch(base + path, { method: 'POST'
 
 test('canvas in a workspace serves its projects; another workspace joins; New project sets one up', async () => {
   const one = workspace('work/proj-a', 'personal/proj-b')
-  const s = spawn(process.execPath, [BIN, '--port', String(PORT), '--prod'], { env, cwd: one, stdio: 'ignore' })
+  const s = spawn(process.execPath, [BIN, '--port', String(PORT)], { env, cwd: one, stdio: 'ignore' })
   servers.push(s)
   await up()
+  // The page is the built dist/ without --prod: Vite's dev files, cached as immutable, go stale between installs (blank page).
+  const page = await (await fetch(`${base}/w/proj-a/`)).text()
+  assert.match(page, /\/assets\/index-/)
+  assert.doesNotMatch(page, /@vite\/client/)
   const names = async () => ((await get('/api/projects')) as { name: string }[]).map((p) => p.name).sort()
   assert.deepEqual(await names(), ['proj-a', 'proj-b'])
   assert.deepEqual((await get('/api/projects/workspaces')).workspaces, [one])
@@ -160,8 +164,9 @@ test('New workspace sets up canvas/ in the folder; adding or starting in the fol
   assert.equal(made.name, 'shop')
   // "+ New project" in it: the workspace's folder is canvas/, so its projects go there too.
   assert.equal((await post('/api/projects/new', { path: join(dir, 'api') })).status, 200)
-  const list = (await get('/api/projects')) as { name: string; path: string; workspace: string | null }[]
+  const list = (await get('/api/projects')) as { id: string; name: string; path: string; workspace: string | null; projectsDir?: string }[]
   assert.equal(list.find((p) => p.path === join(dir, 'api'))?.workspace, made.id)
+  assert.equal(list.find((p) => p.id === made.id)?.projectsDir, dir)
 
   // Refused: a folder that already has its workspace, or is a project itself.
   assert.match((await (await post('/api/projects/new', { path: join(loc, 'shop'), workspace: true })).json()).error, /already a canvas project/)
@@ -201,6 +206,31 @@ test('a project lists the projects made, added or set up in it; a removed one st
   assert.deepEqual(list(), ['docs', 'old', 'web'])
   assert.ok(existsSync(join(root, 'api/.canvas')), 'the folder is not touched')
   assert.deepEqual(classify(root).projects, [root, ...['docs', 'old', 'web'].map((p) => join(root, p))])
+})
+
+test('a workspace that is a project itself: new workspaces default next to its folder, not inside it', async () => {
+  const notes = join(workspace('notes', 'notes/api'), 'notes')
+  writeFileSync(join(notes, 'api/.mcp.json'), JSON.stringify({ mcpServers: { canvas: { type: 'http', url: `${base}/p/api/mcp` } } }))
+  const r = canvas(['--port', String(PORT)], notes)
+  assert.equal(r.status, 0, r.stderr)
+  const ws = (await get('/api/projects/workspaces')).workspaces as string[]
+  assert.ok(ws.includes(dirname(notes)))
+  assert.ok(!ws.includes(notes))
+
+  // "+ New project" goes in its canvas/, made with the first one, so the folder gets one new entry.
+  type Listed = { id: string; path: string; workspace: string | null; projectsDir?: string }
+  const listed = async () => (await get('/api/projects')) as Listed[]
+  const self = (await listed()).find((p) => p.path === notes)!
+  assert.equal(self.projectsDir, join(notes, 'canvas'))
+  const res = await post('/api/projects/new', { path: join(notes, 'canvas', 'web'), name: 'web' })
+  assert.equal(res.status, 200, await res.clone().text())
+  const web = (await listed()).find((p) => p.path === join(notes, 'canvas', 'web'))!
+  assert.equal(web.workspace, self.id)
+  assert.equal(web.projectsDir, undefined)
+  assert.deepEqual(JSON.parse(readFileSync(join(notes, '.canvas/projects.json'), 'utf8')).projects, ['api', 'canvas/web'])
+  assert.deepEqual(classify(notes).projects, [notes, join(notes, 'api'), join(notes, 'canvas/web')])
+  // Only a project's canvas/ is made on the way; any other missing parent is still refused.
+  assert.match((await (await post('/api/projects/new', { path: join(notes, 'nope', 'x') })).json()).error, /parent folder does not exist/)
 })
 
 test('canvas start is canvas; a folder that does not exist is an error, not a crash', () => {
