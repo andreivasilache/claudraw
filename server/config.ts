@@ -233,6 +233,10 @@ export const startPaths = () => (started ??= resolveStart())
 function resolveStart(): ReturnType<typeof classify> {
   if (positional[0]) {
     const dir = expand(positional[0])
+    if (!isDir(dir)) {
+      console.error(`Not a folder: ${dir}. canvas --help lists the commands.`)
+      process.exit(1)
+    }
     const c = classify(dir)
     return c.projects.length ? c : { workspace: null, projects: [dir] }
   }

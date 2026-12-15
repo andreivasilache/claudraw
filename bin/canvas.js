@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// canvas [projectDir] [--all] [--port N] [--prod]   start the server for this project (or hand it to the one already running)
+// canvas [start] [projectDir] [--all] [--port N] [--prod]   start the server for this project (or hand it to the one already running)
 // canvas init [dir] [--update] [--port N]   prepare a project (.canvas/, .mcp.json, CLAUDE.md)
 // canvas check [dir]   exit 1 when the readable copy of the diagrams (docs/claudraw-diagrams) is behind .canvas/
 // canvas upgrade [dir] [--to X.Y.Z] [--all] [--check] [--yes]   install the newest version, then refresh the projects' CLAUDE.md and .mcp.json
@@ -18,7 +18,7 @@ if (args.includes('--version') || args.includes('-v')) {
   process.exit(0)
 }
 if (args.includes('--help') || args.includes('-h')) {
-  console.log(`canvas [projectDir] [--all] [--port N] [--prod]   serve projectDir (default: .); if canvas already runs on the port, add the project to it. --all shows every project in the registry
+  console.log(`canvas [start] [projectDir] [--all] [--port N] [--prod]   serve projectDir (default: .); if canvas already runs on the port, add the project to it. --all shows every project in the registry
 canvas init [dir] [--update] [--port N]   prepare dir (default: .) for canvas; --update only refreshes CLAUDE.md and .mcp.json
 canvas check [dir]   exit 1 when the readable copy of the diagrams (docs/claudraw-diagrams) is behind .canvas/ (for a pre-commit hook or CI)
 canvas upgrade [dir] [--to X.Y.Z] [--all] [--check] [--yes]   install the newest version (or --to's) with npm, then run its canvas init --update in dir's projects (--all: every registered one); --check only says whether one is available
@@ -27,6 +27,8 @@ canvas --version`)
   process.exit(0)
 }
 
+// `canvas start` is plain `canvas` (next to `canvas stop`); a folder named start is ./start.
+if (args[0] === 'start') args.shift()
 const sub = ['init', 'check', 'upgrade', 'stop'].includes(args[0]) ? args[0] : null
 const entry = `${pkg}server/${sub ?? 'index'}.ts`
 const tsx = createRequire(import.meta.url).resolve('tsx/cli')
