@@ -265,7 +265,7 @@ Once you have a diagram on the canvas:
 
 ## Status
 
-claudraw is young (v1.1.0) and has been **tested on macOS only**. Small models can still stumble on the stricter tools; the
+claudraw is young (v1.2.0) and has been **tested on macOS only**. Small models can still stumble on the stricter tools; the
 [roadmap](ROADMAP.md) lists what is known to be unfinished. Bug reports and ideas are welcome:
 [open an issue](https://github.com/andreivasilache/claudraw/issues).
 
@@ -280,7 +280,7 @@ npm i -g git+https://github.com/andreivasilache/claudraw.git
 canvas --version
 ```
 
-To pin a release, add its tag: `...claudraw.git#v1.1.0` (see the [tags](https://github.com/andreivasilache/claudraw/tags)).
+To pin a release, add its tag: `...claudraw.git#v1.2.0` (see the [tags](https://github.com/andreivasilache/claudraw/tags)).
 The UI is prebuilt and committed (`dist/`), so nothing is compiled for the UI during the install.
 
 > **Tested on macOS only.** It is written to be portable, but Linux and Windows have not been tried, so expect rough edges
