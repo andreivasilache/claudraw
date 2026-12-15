@@ -4,7 +4,7 @@
 import { existsSync, statSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { addProject, listProjects, loadRegistry } from './config.ts'
-import { DEFAULT_PORT, initData, mcpId, mcpPort, template, writeMcp, writeSection, type Step } from './setup.ts'
+import { DEFAULT_PORT, mcpId, mcpPort, setupProject, writeConfig, type Step } from './setup.ts'
 
 const args = process.argv.slice(2)
 const update = args.includes('--update')
@@ -32,14 +32,16 @@ try {
   if (update) {
     id = listProjects().find((p) => p.path === root)?.id ?? mcpId(root)
     if (!id) fail(`${root} is not set up yet. Run: canvas init`)
+    steps.push(...writeConfig(root, port, id))
   } else {
-    steps.push(...initData(root))
-    const before = listProjects().find((p) => p.path === root)
-    id = addProject(root).id
-    steps.push({ what: 'registry (~/.config/canvas/projects.json)', result: before ? 'unchanged' : 'created', note: `id ${id}` })
+    const done = setupProject(root, port, () => {
+      const before = listProjects().find((p) => p.path === root)
+      const { id } = addProject(root)
+      return { id, step: { what: 'registry (~/.config/canvas/projects.json)', result: before ? 'unchanged' : 'created', note: `id ${id}` } }
+    })
+    id = done.id
+    steps.push(...done.steps)
   }
-  steps.push(writeMcp(root, `http://127.0.0.1:${port}/p/${id}/mcp`))
-  steps.push(writeSection(root, template()))
 } catch (e: any) {
   for (const s of steps) console.log(`  ${s.result.padEnd(9)} ${s.what}`)
   fail(String(e?.message ?? e))

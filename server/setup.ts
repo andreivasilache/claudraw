@@ -128,4 +128,16 @@ export function writeSection(root: string, body: string): Step {
   return { what: 'CLAUDE.md', result, note }
 }
 
+/** `canvas init` for a folder, in order: data, registry (via `register`, which reports its own step), .mcp.json, CLAUDE.md section. */
+export function setupProject(root: string, port: number, register: () => { id: string; step?: Step }): { id: string; steps: Step[] } {
+  const steps = initData(root)
+  const { id, step } = register()
+  if (step) steps.push(step)
+  steps.push(...writeConfig(root, port, id))
+  return { id, steps }
+}
+
+/** The files that point Claude at a set-up project: .mcp.json, then the CLAUDE.md section (`canvas init --update` redoes them). */
+export const writeConfig = (root: string, port: number, id: string): Step[] => [writeMcp(root, `http://127.0.0.1:${port}/p/${id}/mcp`), writeSection(root, template())]
+
 export const template = () => readFileSync(new URL('../templates/CLAUDE.section.md', import.meta.url), 'utf8')

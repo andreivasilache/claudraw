@@ -2,7 +2,8 @@ import { createReadStream, existsSync, readFileSync, statSync } from 'node:fs'
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http'
 import { extname, join, normalize } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { MAIN, PORT, PROD, addProject, getProject, hiddenProjects, isLocalRequest, listProjects, loadProjects, removeProject, startPath } from './config.ts'
+import { MAIN, PORT, PROD, addProject, addWorkspace, getProject, workspaceOf, hiddenProjects, isLocalRequest, listProjects, listWorkspaces, loadProjects, newProjectFolder, removeProject, startPaths } from './config.ts'
+import { setupProject } from './setup.ts'
 import { activeId, createDiagram, deleteDiagram, listDiagrams, renameDiagram, setActive, target } from './diagrams.ts'
 import { cur, runIn, type Project } from './project.ts'
 import { contextIssues, getContext, setContext } from './context.ts'
@@ -154,17 +155,22 @@ function serveDist(req: IncomingMessage, res: ServerResponse) {
   createReadStream(file).pipe(res)
 }
 
-/** Another canvas already owns the port: hand it this project instead of failing with EADDRINUSE. */
+/** Another canvas already owns the port: hand it this run's projects (and workspace) instead of failing with EADDRINUSE. */
 async function attach() {
   const base = `http://127.0.0.1:${PORT}`
   const info = await fetch(`${base}/api/version`, { signal: AbortSignal.timeout(1500) }).then((r) => (r.ok ? r.json() : null)).catch(() => null)
   if (typeof info?.version !== 'string') return false
-  const path = startPath()
-  if (!path) return console.log(`Canvas ${info.version} is already running  ${base}`), true
-  const r = await fetch(`${base}/api/projects/add`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ path }), signal: AbortSignal.timeout(5000) })
-  const e = await r.json().catch(() => ({}))
-  if (!r.ok || typeof e.id !== 'string') return console.error(`Canvas is running on ${base} but did not take ${path}: ${e.error ?? r.status}`), process.exit(1)
-  console.log(`Canvas ${info.version} is already running; added ${e.name}\n  ${e.id.padEnd(16)} ${base}/p/${e.id}   mcp /p/${e.id}/mcp`)
+  const { workspace, projects } = startPaths()
+  if (!projects.length) return console.log(`Canvas ${info.version} is already running  ${base}`), true
+  console.log(`Canvas ${info.version} is already running; added`)
+  const added = await Promise.all(projects.map(async (path) => {
+    const r = await fetch(`${base}/api/projects/add`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ path, workspace }), signal: AbortSignal.timeout(5000) })
+    return { path, r, e: await r.json().catch(() => ({})) }
+  }))
+  for (const { path, r, e } of added) {
+    if (!r.ok || typeof e.id !== 'string') return console.error(`Canvas is running on ${base} but did not take ${path}: ${e.error ?? r.status}`), process.exit(1)
+    console.log(`  ${e.id.padEnd(16)} ${base}/p/${e.id}   mcp /p/${e.id}/mcp`)
+  }
   return true
 }
 if (await attach()) process.exit(0)
@@ -188,6 +194,7 @@ async function mcp(req: IncomingMessage, res: ServerResponse) {
 /** /api/projects*: the project list behind the dashboard page. */
 async function projectsApi(req: IncomingMessage, res: ServerResponse, path: string) {
   if (req.method === 'GET') {
+    if (path === '/api/projects/workspaces') return send(res, 200, { workspaces: listWorkspaces() })
     const withDiagrams = listProjects().map(async (e) => {
       const p = e.exists && e.hasCanvas ? getProject(e.id) : null
       return { ...e, ...(p?.locked ? { locked: p.locked } : {}), diagrams: p && !p.locked ? await runIn(p, listDiagrams).catch(() => []) : [] }
@@ -198,7 +205,18 @@ async function projectsApi(req: IncomingMessage, res: ServerResponse, path: stri
   if (!b) return send(res, 400, { error: 'bad json' })
   if (path === '/api/projects/add') {
     try {
+      if (b.workspace) addWorkspace(str(b.workspace, 1000))
       return send(res, 200, addProject(str(b.path, 1000), str(b.name, 100)))
+    } catch (e: any) {
+      return send(res, 400, { error: String(e?.message ?? e) })
+    }
+  }
+  // What `canvas init` does, for a new folder (usually in a workspace).
+  if (path === '/api/projects/new') {
+    try {
+      const root = newProjectFolder(str(b.path, 1000))
+      setupProject(root, PORT, () => addProject(root, str(b.name, 100)))
+      return send(res, 200, addProject(root)) // known by now: the entry just made
     } catch (e: any) {
       return send(res, 400, { error: String(e?.message ?? e) })
     }
@@ -227,8 +245,22 @@ function projectOf(url: string): { project: Project; rest: string; pinned: boole
   return project ? { project, rest: m[3] ?? '/', pinned: !!m[2] } : null
 }
 
+/** The page URLs that show where a project is: /w/<workspace>/... is the workspace's own project, /w/<workspace>/p/<id>/...
+ *  a project in it. Both are served as /p/<id>/... (which stays: .mcp.json files point there). A project that is not in
+ *  that workspace gets null, so a stale link is a 404 rather than another project's page. */
+function unalias(url: string): string | null {
+  const m = /^\/w\/([^/?]+)(?:\/p\/([^/?]+))?(.*)$/.exec(url)
+  if (!m) return url
+  const ws = decodeURIComponent(m[1])
+  if (!m[2]) return workspaceOf(ws) ? null : `/p/${m[1]}${m[3]}`
+  return workspaceOf(decodeURIComponent(m[2])) === ws ? `/p/${m[2]}${m[3]}` : null
+}
+
 const server = createServer(async (req, res) => {
-  const path = (req.url ?? '/').split('?')[0]
+  const real = unalias(req.url ?? '/')
+  if (real === null) return send(res, 404, { error: 'unknown workspace or project' })
+  req.url = real
+  const path = real.split('?')[0]
   try {
     // /api, /mcp and /pty can read the project and run code, so every method is gated, not just writes.
     const guarded = path.startsWith('/api/') || path.startsWith('/p/')
@@ -279,7 +311,7 @@ const server = createServer(async (req, res) => {
 })
 
 server.on('upgrade', (req, socket, head) => {
-  const hit = projectOf(req.url ?? '')
+  const hit = projectOf(unalias(req.url ?? '') ?? '')
   if (hit?.rest === '/pty') return handleUpgrade(req, socket, head, hit.project)
   // anything else (Vite's own HMR socket) is not ours to answer
 })
@@ -297,6 +329,7 @@ server.on('error', (e: NodeJS.ErrnoException) => {
 loadProjects()
 server.listen(PORT, '127.0.0.1', () => {
   console.log(`Canvas ${VERSION}  http://127.0.0.1:${PORT}`)
+  for (const w of listWorkspaces()) console.log(`  workspace ${w}`)
   for (const p of listProjects()) console.log(`  ${p.id.padEnd(16)} http://127.0.0.1:${PORT}/p/${p.id}   mcp /p/${p.id}/mcp`)
   if (hiddenProjects()) console.log(`  (${hiddenProjects()} other project${hiddenProjects() > 1 ? 's' : ''} in the list not shown; canvas --all shows every one)`)
 })
