@@ -5,7 +5,7 @@ Versions follow [semver](https://semver.org). The data in a project's `.canvas/`
 release**; the tool upgrades older projects itself (keeping a backup) and refuses to write to a project written by a newer
 one.
 
-## Unreleased
+## 1.4.1 (2026-12-15)
 
 Same data format as 1.0.0 (v1): projects open in either version. An older version ignores the new `.canvas/projects.json`
 and searches the subfolders as before.
