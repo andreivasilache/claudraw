@@ -5,6 +5,15 @@ Versions follow [semver](https://semver.org). The data in a project's `.canvas/`
 release**; the tool upgrades older projects itself (keeping a backup) and refuses to write to a project written by a newer
 one.
 
+## 1.3.0 (2026-12-15)
+
+Same data format as 1.0.0 (v1): projects open in either version.
+
+### Added
+- `canvas stop [dir] [--port N]`: stops the canvas running on the port (`--port`, else the one in the project's
+  `.mcp.json`, else 8787) and waits until the port is free. Behind it, `POST /api/stop`, which only answers requests from
+  this machine (like the rest of `/api/`).
+
 ## 1.2.0 (2026-12-15)
 
 Same data format as 1.0.0 (v1): projects open in either version.
