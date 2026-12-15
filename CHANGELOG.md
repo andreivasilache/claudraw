@@ -22,6 +22,10 @@ Same data format as 1.0.0 (v1): projects open in either version.
   `.mcp.json`, the `CLAUDE.md` section, the registry). A new look for the page.
 - `canvas check` at a workspace root checks every project and names the one that is behind.
 
+### Changed
+- `canvas` in a folder without `.canvas/` serves the projects below it instead of exiting with an error, and `canvas` in a
+  project also serves its subprojects (see Workspaces).
+
 ## 1.1.0 (2026-12-14)
 
 Same data format as 1.0.0 (v1): projects open in either version.
