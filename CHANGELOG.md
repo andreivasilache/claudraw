@@ -21,6 +21,9 @@ Same data format as 1.0.0 (v1): projects open in either version.
   creates a folder anywhere (the full path is shown before Create). Both set it up like `canvas init` (`.canvas/`,
   `.mcp.json`, the `CLAUDE.md` section, the registry). A new look for the page.
 - `canvas check` at a workspace root checks every project and names the one that is behind.
+- `canvas upgrade`: installs the newest version (or `--to X.Y.Z`) with `npm i -g` and runs its `canvas init --update` in the
+  project, the workspace's projects, or every registered one (`--all`). Asks before a major version; `--check` only reports.
+  It names a canvas that is still running on the old version instead of stopping it.
 
 ### Changed
 - `canvas` in a folder without `.canvas/` serves the projects below it instead of exiting with an error, and `canvas` in a

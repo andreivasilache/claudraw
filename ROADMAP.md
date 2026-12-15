@@ -16,7 +16,7 @@ side panel. One Node server (`server/index.ts`, port 8787) serves many projects;
 | `server/charts.ts`, `stickies.ts`, `export.ts`, `generated.ts` | `add_chart`, `add_sticky_notes`, `export_diagram`, the registry behind `replace` / `get_generated`. |
 | `server/llm.ts`, `terminal.ts` | Which agent runs in the panel; the pty behind the browser terminal. |
 | `server/mirror.ts`, `check.ts`, `changes.ts` | The readable copy in `docs/claudraw-diagrams/` (Markdown + `.excalidraw.svg`, drawn by `src/mirror.ts` in an open page), `canvas check`, the change hook the writers call. |
-| `server/migrate.ts`, `init.ts`, `version.ts` | Data-format migrations, `canvas init`, update check. |
+| `server/migrate.ts`, `init.ts`, `version.ts`, `upgrade.ts` | Data-format migrations, `canvas init`, update check, `canvas upgrade`. |
 | `src/` | The React page (Excalidraw, notes, history, terminal, export menu). `dist/` is its committed build. |
 
 ## Ground rules
@@ -44,7 +44,8 @@ conflict detection (`baseRev`); `edit_nodes` and `transform_nodes`; `export_diag
 `rules.json` (2026-12-14); the readable copy in `docs/claudraw-diagrams/` and `canvas check` (2026-12-14, the SVG seen
 drawn by a headless Chrome page, not yet by a person in a real browser); workspaces (`canvas` in a folder of projects serves
 them all, **New project** on the list page, `canvas check` over a workspace; 2026-12-14, the list page's new form not yet
-seen in a real browser).
+seen in a real browser); `canvas upgrade` (2026-12-15, run end to end in a throwaway npm prefix against a local tagged
+repo: install, project refresh, major-version question, running-server notice; not yet against GitHub).
 
 ## Open work (most useful first)
 
@@ -65,6 +66,9 @@ seen in a real browser).
    a box's `detail` text can spill over the border when the box is short (Auth service in the architecture example); the flow
    auto-layout can put a decision at the top, out of order, when the chart has back-edges (the agent had to move boxes by hand).
 4. **Not tested:** Linux and Windows (only macOS was). `node-pty` is compiled on Linux (needs Python, make, a C++ compiler).
+   Newer npm versions skip dependencies' install scripts on `npm i -g` unless allowed (seen 2026-12-15: node-pty, esbuild,
+   @parcel/watcher are listed with `--allow-scripts`); the server still started, but whether the agent panel's terminal works
+   after such an install was not checked. If it does not, the README install line and `canvas upgrade` need the flag.
 5. **Workspaces, next steps:** rules ("How to work with me") shared by every project of a workspace (today each project has
    its own `rules.json`); the registry is rewritten whole by whichever process saves last, so a `canvas init` run while the
    server is up can be dropped from `projects.json` by the server's next save (the project is re-added the next time

@@ -368,12 +368,26 @@ moves the folder and `"mirror": false` turns it off.
 | `canvas init [dir] [--port N]` | Prepare a project (see above). `--port` is what goes into `.mcp.json`; an existing port there is kept. |
 | `canvas init [dir] --update` | Rewrite only what is between the markers in `CLAUDE.md` and the canvas fields of `.mcp.json`. Does not touch `.canvas/`. |
 | `canvas check [dir]` | Exit 1 when the readable copy in `docs/claudraw-diagrams/` is behind `.canvas/` (a Markdown file out of date, a picture missing or older than its diagram). Reads only. In a workspace, checks every project. |
+| `canvas upgrade [dir] [--to X.Y.Z] [--all] [--check] [--yes]` | Install the newest version (or `--to`'s) with `npm i -g`, then run its `canvas init --update` in `dir`'s project (every project of a workspace; every registered one with `--all`). Asks first for a major version. `--check` only says whether a newer one exists. Does not touch `.canvas/`. |
 | `canvas --version` | The installed version. |
 
 A project is added only with `canvas <dir>`, `canvas` in a workspace, `canvas init`, or **+ New project**, **New workspace** and
 **Add existing folder** on the list page.
 
 ## Update
+
+```sh
+cd ~/projects/my-app
+canvas upgrade            # newest version, then this project's CLAUDE.md section and .mcp.json
+canvas upgrade --all      # the same, for every registered project
+canvas upgrade --to 1.1.0 # a given version
+```
+
+Then restart canvas: a running one keeps the version it started with (`canvas upgrade` names it, and does not stop it, since
+the agent panel runs inside it). The data in `.canvas/` is upgraded by the new version when it first opens a project, keeping
+a backup. A major version asks before installing (`--yes` skips the question). `canvas upgrade` replaces only the global npm
+install; a git clone is updated with `git pull && npm install`. Versions before 1.2 have no `canvas upgrade`: update those once
+by hand:
 
 ```sh
 npm i -g git+https://github.com/andreivasilache/claudraw.git   # or ...claudraw.git#vX.Y.Z
