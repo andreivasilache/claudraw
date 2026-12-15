@@ -3,52 +3,130 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Canvas projects</title>
+<title>Canvas workspaces</title>
 <link rel="icon" type="image/svg+xml" href="/logo.svg">
 <style>
-  :root { --bg:#f6f6f4; --card:#fff; --fg:#1c1c1a; --muted:#6b6b66; --line:#e2e2dd; --accent:#4263eb; --ok:#2f9e44; --bad:#e03131; }
-  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg:#16161a; --card:#1f1f25; --fg:#ececf0; --muted:#9a9aa5; --line:#2e2e36; --accent:#748ffc; --ok:#51cf66; --bad:#ff6b6b; } }
-  * { box-sizing: border-box }
-  body { margin:0; background:var(--bg); color:var(--fg); font:14px/1.45 system-ui,sans-serif }
-  main { max-width:960px; margin:0 auto; padding:32px 16px }
-  h1 { font-size:22px; margin:0 0 4px }
-  .sub { color:var(--muted); margin:0 0 24px }
-  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(280px,1fr)); gap:12px }
-  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:16px; display:flex; flex-direction:column; gap:10px }
-  .card h2 { font-size:16px; margin:0; display:flex; align-items:center; gap:8px }
-  .dot { width:9px; height:9px; border-radius:50%; background:var(--line); flex:none }
-  .running .dot { background:var(--ok) }
+  @font-face { font-family:Virgil; src:url(/fonts/Virgil/Virgil-Regular.woff2) format('woff2'); font-display:swap }
+  :root { --bg:#f7f6f3; --dots:#dcdad3; --card:#fff; --fg:#1c1c1a; --muted:#6b6b66; --line:#e4e2dc; --accent:#4263eb; --accent-soft:#4263eb14; --claude:#d97757; --ok:#2f9e44; --ok-soft:#2f9e4418; --bad:#e03131; --bad-soft:#e0313114; --shadow:0 1px 2px #0000000a, 0 8px 24px -12px #00000026 }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg:#141418; --dots:#2a2a31; --card:#1d1d23; --fg:#ececf0; --muted:#9a9aa5; --line:#2e2e36; --accent:#748ffc; --accent-soft:#748ffc1f; --ok:#51cf66; --ok-soft:#51cf661f; --bad:#ff6b6b; --bad-soft:#ff6b6b1a; --shadow:0 1px 2px #0000004d, 0 12px 28px -14px #000000b3 } }
+  * { box-sizing:border-box }
+  body { margin:0; min-height:100vh; background:var(--bg) radial-gradient(var(--dots) 1px, transparent 1.4px) 0 0/22px 22px; color:var(--fg); font:14px/1.5 system-ui,sans-serif }
+  main { max-width:1040px; margin:0 auto; padding:40px 16px 48px }
+  header { display:flex; align-items:center; gap:14px; margin-bottom:28px; flex-wrap:wrap }
+  header img { width:44px; height:44px; border-radius:11px; box-shadow:var(--shadow) }
+  header .title { flex:1; min-width:200px }
+  h1 { font:28px/1.1 Virgil,system-ui,sans-serif; margin:0; letter-spacing:.2px }
+  .sub { color:var(--muted); margin:2px 0 0 }
+  .stats { color:var(--muted); font-size:13px; margin:0 0 14px; display:flex; gap:14px; flex-wrap:wrap }
+  .stats b { color:var(--fg); font-weight:600 }
+  .sections { display:flex; flex-direction:column; gap:18px }
+  .proj { background:color-mix(in srgb,var(--card) 70%,transparent); backdrop-filter:blur(2px); border:1px solid var(--line); border-radius:18px; padding:20px; box-shadow:var(--shadow) }
+  .proj-head { display:flex; gap:16px; align-items:flex-start; flex-wrap:wrap }
+  .proj-head .info { flex:1 1 320px; min-width:0; display:flex; flex-direction:column; gap:8px }
+  .proj-head h2 { font:24px/1.15 Virgil,system-ui,sans-serif; margin:0; display:flex; align-items:center; gap:10px; flex-wrap:wrap }
+  .proj-head .dot { width:9px; height:9px; border-radius:50%; background:var(--ok); box-shadow:0 0 0 4px var(--ok-soft); flex:none }
+  .proj-head .pill { margin-left:0; font-family:system-ui,sans-serif }
+  .proj-head .actions { display:flex; gap:6px; align-items:center; flex-wrap:wrap }
+  .subs-title { margin:20px 0 10px; font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:.6px; color:var(--muted) }
+  .card.add { align-items:center; justify-content:center; min-height:120px; border:2px dashed var(--line); background:none; box-shadow:none; color:var(--muted); font-weight:500; cursor:pointer }
+  .card.add:hover { border-color:var(--accent); color:var(--accent); background:var(--accent-soft) }
+  .card.add::before { display:none }
+  .ws-label { font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:.6px; color:var(--muted); margin-bottom:-2px }
+  form.add-form { display:flex; flex-direction:column; flex-wrap:nowrap; gap:12px; padding:16px; min-width:0; border:1.5px solid var(--accent); border-radius:14px; background:var(--card); box-shadow:0 0 0 4px var(--accent-soft), var(--shadow) }
+  .add-form .title { font-weight:600; font-size:14px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+  .add-form .title span { color:var(--muted); font-weight:400 }
+  .prefixed { display:flex; align-items:center; border:1px solid var(--line); border-radius:9px; background:var(--bg); transition:border-color .15s, box-shadow .15s; min-width:0 }
+  .prefixed:focus-within { border-color:var(--accent); box-shadow:0 0 0 3px var(--accent-soft) }
+  .prefixed span { padding-left:12px; color:var(--muted); font:13px ui-monospace,monospace; white-space:nowrap; max-width:55%; overflow:hidden; text-overflow:ellipsis; flex:none }
+  .prefixed input { flex:1 1 auto; min-width:0; border:0; background:none; padding:9px 12px 9px 1px; font:13px ui-monospace,monospace }
+  .prefixed input:focus { box-shadow:none }
+  .add-form .note { color:var(--muted); font-size:12px; margin:-4px 0 0 }
+  .add-form .note code { font-size:11px }
+  .add-form .row { padding-top:0; margin-top:0 }
+  .card .rel { color:var(--muted); font:12px ui-monospace,monospace }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(290px,1fr)); gap:14px }
+  .card { position:relative; background:var(--card); border:1px solid var(--line); border-radius:14px; padding:18px 18px 14px; display:flex; flex-direction:column; gap:10px; box-shadow:var(--shadow); transition:transform .15s ease, border-color .15s ease, box-shadow .15s ease; overflow:hidden }
+  .card::before { content:''; position:absolute; inset:0 0 auto; height:3px; background:linear-gradient(90deg,var(--accent),var(--claude)); opacity:0; transition:opacity .15s }
+  .card.running:hover { transform:translateY(-2px); border-color:color-mix(in srgb,var(--accent) 40%,var(--line)) }
+  .card.running:hover::before { opacity:1 }
+  .card h2 { font-size:17px; margin:0; display:flex; align-items:center; gap:8px; min-width:0 }
+  .card h2 span.name { overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+  .pill { margin-left:auto; flex:none; font-size:11px; font-weight:600; padding:2px 8px; border-radius:99px; background:var(--ok-soft); color:var(--ok) }
+  .pill.bad { background:var(--bad-soft); color:var(--bad) }
+  .pill.new { background:var(--accent-soft); color:var(--accent) }
   .path { color:var(--muted); font:12px ui-monospace,monospace; word-break:break-all }
-  .err { color:var(--bad); font:12px ui-monospace,monospace; white-space:pre-wrap }
-  .row { display:flex; gap:8px; flex-wrap:wrap; margin-top:auto }
-  button, a.btn { font:inherit; padding:6px 12px; border-radius:6px; border:1px solid var(--line); background:var(--card); color:var(--fg); cursor:pointer; text-decoration:none }
+  .err { color:var(--bad); background:var(--bad-soft); border-radius:8px; padding:6px 8px; font:12px ui-monospace,monospace; white-space:pre-wrap }
+  .chips { display:flex; flex-wrap:wrap; gap:6px }
+  .chips a { font-size:12px; padding:3px 9px; border-radius:99px; border:1px solid var(--line); color:var(--fg); text-decoration:none; transition:border-color .15s, background .15s }
+  .chips a:hover { border-color:var(--accent); background:var(--accent-soft) }
+  .row { display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-top:auto; padding-top:4px }
+  .row .spacer { flex:1 }
+  button, a.btn { font:inherit; font-weight:500; padding:7px 14px; border-radius:9px; border:1px solid var(--line); background:var(--card); color:var(--fg); cursor:pointer; text-decoration:none; transition:filter .15s, border-color .15s, background .15s }
+  button:hover, a.btn:hover { border-color:color-mix(in srgb,var(--fg) 25%,var(--line)) }
   button.primary, a.btn.primary { background:var(--accent); border-color:var(--accent); color:#fff }
+  button.primary:hover, a.btn.primary:hover { filter:brightness(1.08) }
   button:disabled { opacity:.5; cursor:default }
-  button.link { border:0; background:none; color:var(--muted); padding:6px 4px }
-  details { color:var(--muted); font-size:12px }
-  details code { display:block; margin-top:4px; word-break:break-all; user-select:all }
-  form { display:flex; gap:8px; margin:24px 0 0; flex-wrap:wrap }
-  input { font:inherit; padding:7px 10px; border:1px solid var(--line); border-radius:6px; background:var(--card); color:var(--fg); flex:1 1 280px }
-  .msg { color:var(--bad); margin-top:8px; min-height:1em }
-  .empty { color:var(--muted); padding:24px 0 }
-  .ver { color:var(--muted); margin-top:32px; font-size:12px }
+  button.link { border:0; background:none; color:var(--muted); padding:6px 6px }
+  button.link:hover { color:var(--bad) }
+  button.ghost { border:0; background:none; color:var(--muted); padding:6px 6px; font-size:12px }
+  button.ghost:hover { color:var(--accent) }
+  .empty { text-align:center; padding:44px 16px; border:2px dashed var(--line); border-radius:16px; color:var(--muted); background:color-mix(in srgb,var(--card) 60%,transparent) }
+  .empty strong { display:block; font:22px Virgil,system-ui,sans-serif; color:var(--fg); margin-bottom:4px }
+  .panel { margin-top:28px; background:var(--card); border:1px solid var(--line); border-radius:16px; padding:18px; box-shadow:var(--shadow) }
+  .tabs { display:inline-flex; gap:2px; padding:3px; border-radius:11px; background:var(--bg); border:1px solid var(--line); margin-bottom:14px; max-width:100% }
+  .tabs button { border:0; background:none; padding:6px 14px; border-radius:8px; color:var(--muted) }
+  .tabs button[aria-selected="true"] { background:var(--card); color:var(--fg); box-shadow:0 1px 3px #0000001f }
+  form { display:flex; gap:8px; flex-wrap:wrap; margin:0 }
+  form[hidden] { display:none }
+  input { font:inherit; padding:9px 12px; border:1px solid var(--line); border-radius:9px; background:var(--bg); color:var(--fg); flex:1 1 280px; min-width:0; transition:border-color .15s, box-shadow .15s }
+  input.name { flex:0 1 190px }
+  input:focus { outline:none; border-color:var(--accent); box-shadow:0 0 0 3px var(--accent-soft) }
+  .field { display:flex; flex-direction:column; gap:4px; flex:1 1 280px; min-width:0 }
+  .field.name { flex:0 1 220px }
+  .field span { font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:.5px; color:var(--muted) }
+  .field input { flex:none; width:100% }
+  form#new button { align-self:flex-end }
+  .hint b { color:var(--fg); font:12px ui-monospace,monospace; word-break:break-all }
+  .hint { color:var(--muted); font-size:12px; margin:10px 0 0 }
+  .hint code { font-size:11.5px; background:var(--bg); border:1px solid var(--line); border-radius:5px; padding:0 4px }
+  .msg { color:var(--bad); margin-top:10px; min-height:1em }
+  .ver { color:var(--muted); margin-top:28px; font-size:12px; text-align:center }
   .ver b { color:var(--accent) }
-  ul.diagrams { margin:0; padding:0 0 0 18px; display:flex; flex-direction:column; gap:2px }
-  ul.diagrams a { color:var(--fg) }
+  @media (max-width:520px) { h1 { font-size:24px } input.name, .field.name { flex:1 1 100% } }
+  @media (prefers-reduced-motion:reduce) { * { transition:none !important } }
 </style>
 </head>
 <body>
 <main>
-  <a class="btn" href="/settings" style="float:right">Settings</a>
-  <h1>Canvas projects</h1>
-  <p class="sub">Pick a project to open its architecture canvas.</p>
-  <div id="grid" class="grid"></div>
-  <form id="add">
-    <input id="path" placeholder="Project folder, e.g. ~/Documents/projects/my-app" autocomplete="off" required>
-    <input id="name" placeholder="Name (optional)" style="flex:0 1 180px" autocomplete="off">
-    <button class="primary">Add project</button>
-  </form>
-  <div id="msg" class="msg"></div>
+  <header>
+    <img src="/logo.svg" alt="">
+    <div class="title">
+      <h1>Workspaces</h1>
+      <p class="sub">Each workspace has its own diagrams and the projects inside its folder.</p>
+    </div>
+    <a class="btn" href="/settings">Settings</a>
+  </header>
+  <div id="stats" class="stats"></div>
+  <div id="grid" class="sections"></div>
+  <section class="panel">
+    <div class="tabs" role="tablist">
+      <button type="button" role="tab" data-tab="new" aria-selected="true">New workspace</button>
+      <button type="button" role="tab" data-tab="add" aria-selected="false">Add existing folder</button>
+    </div>
+    <form id="new">
+      <label class="field"><span>Location</span><input id="newDir" placeholder="~/Documents/projects" autocomplete="off" required></label>
+      <label class="field name"><span>Folder name</span><input id="newName" placeholder="roadmap" autocomplete="off" required></label>
+      <button class="primary">Create</button>
+    </form>
+    <form id="add" hidden>
+      <input id="path" placeholder="Folder, e.g. ~/Documents/projects/my-app" autocomplete="off" required>
+      <input id="name" class="name" placeholder="Name (optional)" autocomplete="off">
+      <button class="primary">Add</button>
+    </form>
+    <p class="hint" data-for="new"><span id="newWhere">Pick a location and a folder name.</span> Set up like <code>canvas init</code>: <code>.canvas/</code>, <code>.mcp.json</code>, <code>CLAUDE.md</code>.</p>
+    <p class="hint" data-for="add" hidden>Adds a folder to this list. Nothing in it changes until you open it.</p>
+    <div id="msg" class="msg"></div>
+  </section>
   <div id="ver" class="ver"></div>
 </main>
 <script>
@@ -61,37 +139,91 @@ const post = async (url, body) => {
 }
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))
 
-function card(p) {
-  const url = `/p/${encodeURIComponent(p.id)}/`
-  const mcp = `${location.origin}/p/${p.id}/mcp`
-  return `<div class="card ${p.exists ? 'running' : ''}" data-id="${esc(p.id)}">
-    <h2><span class="dot"></span>${esc(p.name)}</h2>
-    <div class="path">${esc(p.path)}</div>
-    ${p.exists ? '' : '<div class="err">Folder missing</div>'}
-    ${p.locked ? `<div class="err">${esc(p.locked)}</div>` : ''}
-    ${p.exists && !p.hasCanvas ? '<div class="path">No .canvas yet (created on open)</div>' : ''}
-    ${(p.diagrams || []).length > 1 ? `<ul class="diagrams">${p.diagrams.map((d) => `<li><a href="${d.id === 'main' ? url : `${url}d/${encodeURIComponent(d.id)}`}">${esc(d.name)}</a></li>`).join('')}</ul>` : ''}
+const usable = (p) => p.exists && !p.locked
+function pill(p) {
+  const n = (p.diagrams || []).length || 1
+  return !p.exists ? '<span class="pill bad">missing</span>' : p.locked ? '<span class="pill bad">locked</span>' : !p.hasCanvas ? '<span class="pill new">new</span>' : `<span class="pill">${n} diagram${n > 1 ? 's' : ''}</span>`
+}
+function problems(p) {
+  return `${p.exists ? '' : '<div class="err">Folder missing</div>'}${p.locked ? `<div class="err">${esc(p.locked)}</div>` : ''}${p.exists && !p.hasCanvas ? '<div class="path">No .canvas yet (created on open)</div>' : ''}`
+}
+function chips(p) {
+  const ds = p.diagrams || []
+  return ds.length > 1 ? `<div class="chips">${ds.map((d) => `<a href="${d.id === 'main' ? p.url : `${p.url}d/${encodeURIComponent(d.id)}`}">${esc(d.name)}</a>`).join('')}</div>` : ''
+}
+const copyBtn = (p) => { const mcp = `${location.origin}/p/${p.id}/mcp`; return `<button class="ghost" data-act="copy" data-mcp="${esc(mcp)}" title="${esc(mcp)}">Copy MCP URL</button>` }
+
+/** A project, as a card inside its workspace's section; its path is shown relative to the workspace. */
+function card(p, parent) {
+  return `<div class="card ${p.exists ? 'running' : ''}" data-id="${esc(p.id)}" data-path="${esc(p.path)}">
+    <h2><span class="name" title="${esc(p.name)}">${esc(p.name)}</span>${pill(p)}</h2>
+    <div class="rel" title="${esc(p.path)}">./${esc(p.path.slice(parent.path.length + 1))}</div>
+    ${problems(p)}${chips(p)}
     <div class="row">
-      ${p.exists && !p.locked ? `<a class="btn primary" href="${url}">Open</a>` : ''}
+      ${usable(p) ? `<a class="btn primary" href="${p.url}">Open →</a>` : ''}
+      ${copyBtn(p)}
+      <span class="spacer"></span>
       <button class="link" data-act="remove">Remove</button>
     </div>
-    <details><summary>MCP URL</summary><code>${esc(mcp)}</code></details>
   </div>`
 }
 
+/** A workspace: a project of this run with its own diagrams, and the projects in its subfolders below it. */
+function section(p, subs) {
+  return `<section class="proj" data-id="${esc(p.id)}" data-path="${esc(p.path)}" data-name="${esc(p.name)}">
+    <div class="proj-head">
+      <div class="info">
+        <h2>${p.exists ? '<span class="dot"></span>' : ''}${esc(p.name)} ${pill(p)}</h2>
+        <div class="path">${esc(p.path)}</div>
+        ${problems(p)}${(p.diagrams || []).length > 1 ? `<div class="ws-label">Workspace diagrams</div>${chips(p)}` : ''}
+      </div>
+      <div class="actions">
+        ${copyBtn(p)}
+        <button class="link" data-act="remove">Remove</button>
+        ${usable(p) ? `<a class="btn primary" href="${p.url}">Open →</a>` : ''}
+      </div>
+    </div>
+    ${usable(p) || subs.length ? `<div class="subs-title">Projects · ${subs.length}</div>
+    <div class="grid">${subs.map((s) => card(s, p)).join('')}${usable(p) ? '<button class="card add" data-act="sub">+ New project</button>' : ''}</div>` : ''}
+  </section>`
+}
+
+/** Each project not inside another listed one (no `workspace`) is a workspace with a section; the rest are its projects. */
+function render(list) {
+  const roots = list.filter((p) => !p.workspace).sort((a, b) => a.name.localeCompare(b.name))
+  return roots.map((r) => section(r, list.filter((p) => p.workspace === r.id).sort((a, b) => a.path.localeCompare(b.path)))).join('')
+}
+
+let shown = ''
 async function refresh() {
   try {
     const list = await (await fetch('/api/projects')).json()
-    $('grid').innerHTML = list.length ? list.map(card).join('') : '<div class="empty">No projects yet. Add a folder below.</div>'
+    const html = list.length ? render(list) : '<div class="empty"><strong>Nothing drawn yet</strong>Create a workspace or add a folder below.</div>'
+    // Unchanged: keep the DOM, so hover and "Copied" stay put. Typing a new project's name: wait until it is done.
+    if (html !== shown && !$('grid').querySelector('form.add-form')) $('grid').innerHTML = shown = html
+    const n = (k, word) => `<span><b>${k}</b> ${word}${k === 1 ? '' : 's'}</span>`
+    const ws = list.filter((p) => !p.workspace).length
+    const diagrams = list.reduce((k, p) => k + ((p.diagrams || []).length), 0)
+    $('stats').innerHTML = list.length ? n(ws, 'workspace') + n(list.length - ws, 'project') + n(diagrams, 'diagram') : ''
+    return list
   } catch { /* server gone; keep last view */ }
 }
 
 $('grid').addEventListener('click', async (e) => {
+  const c = e.target.closest('button[data-act="copy"]')
+  if (c) {
+    try { await navigator.clipboard.writeText(c.dataset.mcp); c.textContent = 'Copied ✓' } catch { c.textContent = 'Copy failed' }
+    return setTimeout(() => { c.textContent = 'Copy MCP URL' }, 1500)
+  }
+  const sp = e.target.closest('button[data-act="sub"]')
+  if (sp) return addForm(sp)
+  const cancel = e.target.closest('button[data-act="cancel"]')
+  if (cancel) return cancel.closest('form').remove(), (shown = ''), refresh()
   const b = e.target.closest('button[data-act="remove"]')
   if (!b) return
-  if (!confirm('Remove from the list? The project folder is not touched.')) return
+  if (!confirm('Remove from the list? The folder is not touched.')) return
   $('msg').textContent = ''
-  try { await post('/api/projects/remove', { id: b.closest('.card').dataset.id }) } catch (err) { $('msg').textContent = err.message }
+  try { await post('/api/projects/remove', { id: b.closest('[data-id]').dataset.id }) } catch (err) { $('msg').textContent = err.message }
   refresh()
 })
 
@@ -105,6 +237,71 @@ $('add').addEventListener('submit', async (e) => {
   refresh()
 })
 
+$('new').addEventListener('submit', async (e) => {
+  e.preventDefault()
+  $('msg').textContent = ''
+  try {
+    const name = $('newName').value.trim()
+    const p = await post('/api/projects/new', { path: newPath(), name })
+    location.href = `/p/${encodeURIComponent(p.id)}/` // the page then shows the URL with its workspace
+  } catch (err) { $('msg').textContent = err.message }
+})
+
+function tab(name) {
+  for (const b of document.querySelectorAll('.tabs button')) b.setAttribute('aria-selected', String(b.dataset.tab === name))
+  for (const el of document.querySelectorAll('form, .hint')) el.hidden = (el.id || el.dataset.for) !== name
+  $('msg').textContent = ''
+  $(name === 'new' ? 'newName' : 'path').focus()
+}
+document.querySelector('.tabs').addEventListener('click', (e) => {
+  const t = e.target.closest('button[data-tab]')
+  if (t) tab(t.dataset.tab)
+})
+/** "+ New project" in a workspace: a small form in its place. Stays on the page, so several can be added in a row. */
+function addForm(btn) {
+  const sec = btn.closest('[data-id]'), ws = sec.dataset.path, folder = ws.split('/').pop()
+  const f = document.createElement('form')
+  f.className = 'add-form'
+  f.innerHTML = `<div class="title">New project <span>in ${esc(sec.dataset.name)}</span></div>
+    <label class="prefixed" title="${esc(ws)}/"><span>${esc(folder)}/</span><input placeholder="api" autocomplete="off" spellcheck="false" required></label>
+    <p class="note">Its own <code>.canvas/</code>, <code>.mcp.json</code> and <code>CLAUDE.md</code>.</p>
+    <div class="err" hidden></div>
+    <div class="row"><button class="primary">Create</button><button type="button" class="link" data-act="cancel">Cancel</button></div>`
+  const input = f.querySelector('input'), err = f.querySelector('.err')
+  input.addEventListener('keydown', (e) => { if (e.key === 'Escape') f.querySelector('[data-act="cancel"]').click() })
+  f.addEventListener('submit', async (e) => {
+    e.preventDefault()
+    err.hidden = true
+    try {
+      await post('/api/projects/new', { path: `${ws}/${input.value.trim()}`, name: input.value.trim() })
+      shown = ''
+      f.remove()
+      refresh()
+    } catch (e) { err.textContent = e.message; err.hidden = false }
+  })
+  btn.replaceWith(f)
+  input.focus()
+}
+
+// Where "New workspace" goes: Location + Folder name, shown in full before Create. The location starts as the workspace this
+// canvas was started in, else the folder that holds the first project in the list.
+const newPath = () => `${$('newDir').value.trim().replace(/\/+$/, '')}/${$('newName').value.trim()}`
+function showWhere() {
+  const dir = $('newDir').value.trim(), name = $('newName').value.trim()
+  $('newWhere').innerHTML = dir && name ? `Creates <b>${esc(newPath())}</b>.` : dir ? `Creates a new folder in <b>${esc(dir)}</b>.` : 'Pick a location and a folder name.'
+}
+$('newDir').addEventListener('input', showWhere)
+$('newName').addEventListener('input', showWhere)
+
+async function defaultLocation(list) {
+  try {
+    const { workspaces: ws } = await (await fetch('/api/projects/workspaces')).json()
+    const dir = ws?.[0] ?? list?.[0]?.path.replace(/\/[^/]+\/?$/, '')
+    if (dir && !$('newDir').value) $('newDir').value = dir
+    showWhere()
+  } catch { /* server gone */ }
+}
+
 async function version() {
   try {
     const v = await (await fetch('/api/version')).json()
@@ -112,7 +309,7 @@ async function version() {
   } catch { /* server gone */ }
 }
 
-refresh()
+refresh().then(defaultLocation)
 version()
 setTimeout(version, 6000) // the first check runs in the background; ask again once it is done
 setInterval(refresh, 3000)
